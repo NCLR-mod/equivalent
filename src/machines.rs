@@ -31,7 +31,7 @@ impl Kind {
   Self::Relay(_)=>("relay3",212.,194.,26.,113.),
   Self::Furnace(0)=>("dmfurnace",178.,165.,8.,84.),Self::Furnace(_)=>("rmfurnace",209.,165.,24.,84.)
  }}
- fn slots(self)->Vec<Option<[f32;2]>>{
+ fn slots(self)->Vec<Option<ScreenSlot>>{
   fn grid(x:i32,y:i32,w:i32,h:i32)->impl Iterator<Item=[f32;2]> { (0..h).flat_map(move |j|(0..w).map(move|i|[(x+i*18) as f32,(y+j*18) as f32])) }
   let p:Vec<[f32;2]>=match self {
    Self::Chest=>grid(12,5,13,8).collect(),
@@ -54,7 +54,7 @@ impl Kind {
      .chain(grid(131+x,8,w,4).rev_collect()).take(19+8*i as usize).collect()
    },
   };
-  p.into_iter().map(Some).collect()
+  p.into_iter().map(|p|Some(ScreenSlot{position:p,no_item_icon:None})).collect()
  }
 }
 trait ReverseGrid:Iterator+Sized{fn rev_collect(self)->std::iter::Rev<std::vec::IntoIter<Self::Item>>{self.collect::<Vec<_>>().into_iter().rev()}}
@@ -72,7 +72,7 @@ pub fn register(r:&mut dyn Registrar){
   if matches!(k,Kind::Furnace(_)){for i in 2..6{sides[i]=vec![0];}}
   let mut inputs=inputs;
   if matches!(k,Kind::Furnace(_)){inputs.push(0);}
-  r.block_container(&block,ModContainer{slots:a+n+m,faces:sides,inputs,outputs,menu:Some(id.clone())});
+  r.block_container(&block,ModContainer{slots:a+n+m,faces:sides,inputs,outputs,menu:Some(id.clone()),facing:None});
   if matches!(k,Kind::Furnace(_)|Kind::Collector(_)|Kind::Relay(_)){r.menu_part(&id,MachineRules);}
  }
 }

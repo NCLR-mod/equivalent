@@ -103,7 +103,7 @@ pub fn register(r:&mut dyn Registrar){
   r.block_entity_part(&kind,Pedestal).expect("registered pedestal/torch");
  }
  let key=r.block_key(PAD);
- r.block_container(&key,ModContainer{slots:1,faces:std::array::from_fn(|_|Vec::new()),inputs:Vec::new(),outputs:Vec::new(),menu:None});
+ r.block_container(&key,ModContainer{slots:1,faces:std::array::from_fn(|_|Vec::new()),inputs:Vec::new(),outputs:Vec::new(),menu:None,facing:None});
 }
 pub fn click(h:&mut dyn ServerHost,p:PlayerRef,e:&BlockClick<'_>)->bool{
  if !matches!(e.hand,Hand::Main)||!allowed(h,p){return false}
