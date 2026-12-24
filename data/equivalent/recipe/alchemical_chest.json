@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LMH",
+    "SDS",
+    "ICI"
+  ],
+  "key": {
+    "C": "minecraft:chest",
+    "D": "minecraft:diamond",
+    "H": "equivalent:high_covalence_dust",
+    "I": "minecraft:iron_ingot",
+    "L": "equivalent:low_covalence_dust",
+    "M": "equivalent:medium_covalence_dust",
+    "S": "minecraft:stone"
+  },
+  "result": {
+    "id": "equivalent:alchemical_chest",
+    "count": 1
+  }
+}

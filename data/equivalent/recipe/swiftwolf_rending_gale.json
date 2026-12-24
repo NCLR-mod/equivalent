@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DFD",
+    "FIF",
+    "DFD"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter",
+    "F": "minecraft:feather",
+    "I": "equivalent:iron_band"
+  },
+  "result": {
+    "id": "equivalent:swiftwolf_rending_gale",
+    "count": 1
+  }
+}

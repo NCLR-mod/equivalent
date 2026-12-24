@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "equivalent:repair_talisman",
+  "pattern": [
+    "LMH",
+    "SPS",
+    "HML"
+  ],
+  "key": {
+    "H": "equivalent:high_covalence_dust",
+    "L": "equivalent:low_covalence_dust",
+    "M": "equivalent:medium_covalence_dust",
+    "P": "minecraft:paper",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "equivalent:repair_talisman",
+    "count": 1
+  }
+}

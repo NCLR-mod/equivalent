@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RDR",
+    "DCD",
+    "RDR"
+  ],
+  "key": {
+    "C": "equivalent:condenser_mk1",
+    "D": "equivalent:dark_matter_block",
+    "R": "equivalent:red_matter_block"
+  },
+  "result": {
+    "id": "equivalent:condenser_mk2",
+    "count": 1
+  }
+}

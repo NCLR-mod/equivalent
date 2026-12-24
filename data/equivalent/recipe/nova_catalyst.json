@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:tnt",
+    "equivalent:mobius_fuel"
+  ],
+  "result": {
+    "id": "equivalent:nova_catalyst",
+    "count": 2
+  }
+}

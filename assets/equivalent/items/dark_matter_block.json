@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "equivalent:block/dark_matter_block"
+  }
+}

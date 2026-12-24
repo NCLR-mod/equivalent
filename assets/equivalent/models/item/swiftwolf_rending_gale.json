@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "equivalent:item/swiftwolf_rending_gale_fly",
+      "predicate": {
+        "equivalent:mode": 1.0
+      }
+    },
+    {
+      "model": "equivalent:item/swiftwolf_rending_gale_repel",
+      "predicate": {
+        "equivalent:mode": 2.0
+      }
+    },
+    {
+      "model": "equivalent:item/swiftwolf_rending_gale_fly_repel",
+      "predicate": {
+        "equivalent:mode": 3.0
+      }
+    }
+  ],
+  "textures": {
+    "layer0": "equivalent:item/rings/swrg_off"
+  }
+}

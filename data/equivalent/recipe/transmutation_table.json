@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "O": "minecraft:obsidian",
+    "P": "equivalent:philosophers_stone",
+    "S": "minecraft:stone"
+  },
+  "pattern": [
+    "OSO",
+    "SPS",
+    "OSO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "equivalent:transmutation_table"
+  }
+}

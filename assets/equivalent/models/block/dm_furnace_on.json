@@ -1,0 +1,6 @@
+{
+  "parent": "equivalent:block/dm_furnace",
+  "textures": {
+    "front": "equivalent:block/matter_furnace/dm_on"
+  }
+}

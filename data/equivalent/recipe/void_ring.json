@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:black_hole_band",
+    "equivalent:gem_of_eternal_density",
+    "equivalent:red_matter",
+    "equivalent:red_matter"
+  ],
+  "result": {
+    "id": "equivalent:void_ring",
+    "count": 1
+  }
+}

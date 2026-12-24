@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:mobius_fuel_block"
+  ],
+  "result": {
+    "id": "equivalent:mobius_fuel",
+    "count": 9
+  }
+}

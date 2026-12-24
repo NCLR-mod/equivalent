@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "equivalent:red_matter",
+  "pattern": [
+    "ADA",
+    "ADA",
+    "ADA"
+  ],
+  "key": {
+    "A": "equivalent:aeternalis_fuel",
+    "D": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:red_matter",
+    "count": 1
+  }
+}

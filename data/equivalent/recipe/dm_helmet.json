@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "M M"
+  ],
+  "key": {
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_helmet",
+    "count": 1
+  }
+}

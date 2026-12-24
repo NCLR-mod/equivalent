@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DSD",
+    "DDD"
+  ],
+  "key": {
+    "D": "equivalent:high_covalence_dust",
+    "S": "equivalent:divining_rod_2"
+  },
+  "result": {
+    "id": "equivalent:divining_rod_3",
+    "count": 1
+  }
+}

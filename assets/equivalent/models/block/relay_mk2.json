@@ -1,0 +1,6 @@
+{
+  "parent": "equivalent:block/relay_mk1",
+  "textures": {
+    "top": "equivalent:block/relays/top_2"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "equivalent:klein_star_vier",
+      "components": {
+        "!minecraft:custom_data": {}
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": "equivalent:klein_star_vier",
+      "components": {
+        "!minecraft:custom_data": {}
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": "equivalent:klein_star_vier",
+      "components": {
+        "!minecraft:custom_data": {}
+      }
+    },
+    {
+      "type": "neoforge:components",
+      "items": "equivalent:klein_star_vier",
+      "components": {
+        "!minecraft:custom_data": {}
+      }
+    }
+  ],
+  "result": {
+    "id": "equivalent:klein_star_sphere",
+    "count": 1
+  }
+}

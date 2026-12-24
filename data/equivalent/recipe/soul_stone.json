@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "RLR",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "L": "minecraft:lapis_lazuli",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:soul_stone",
+    "count": 1
+  }
+}

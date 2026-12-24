@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "equivalent:item/rings/life_stone_on"
+  }
+}

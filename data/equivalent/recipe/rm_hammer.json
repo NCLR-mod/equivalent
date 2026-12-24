@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RMR",
+    " H ",
+    " M "
+  ],
+  "key": {
+    "H": "equivalent:dm_hammer",
+    "M": "equivalent:dark_matter",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_hammer",
+    "count": 1
+  }
+}

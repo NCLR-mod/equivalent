@@ -1,0 +1,37 @@
+{
+  "template": "minecraft:netherite_hoe",
+  "max_stack_size": 1,
+  "components": {
+    "!minecraft:max_damage": {},
+    "!minecraft:damage": {},
+    "!minecraft:enchantable": {},
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:attack_damage",
+        "id": "equivalent:dm_hoe_attack_damage",
+        "amount": 0,
+        "slot": "mainhand",
+        "operation": "add_value"
+      },
+      {
+        "type": "minecraft:attack_speed",
+        "id": "equivalent:dm_hoe_attack_speed",
+        "amount": 0,
+        "slot": "mainhand",
+        "operation": "add_value"
+      }
+    ],
+    "minecraft:tool": {
+      "rules": [
+        {
+          "blocks": "#minecraft:mineable/hoe",
+          "speed": 14.0,
+          "correct_for_drops": true
+        }
+      ],
+      "default_mining_speed": 1.0,
+      "damage_per_block": 0,
+      "can_destroy_blocks_in_creative": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "MNM",
+    "DDD"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "equivalent:dark_matter",
+    "N": "equivalent:nova_catalyst"
+  },
+  "result": {
+    "id": "equivalent:hyperkinetic_lens",
+    "count": 1
+  }
+}

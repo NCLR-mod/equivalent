@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    " P ",
+    " M "
+  ],
+  "key": {
+    "M": "equivalent:dark_matter",
+    "P": "equivalent:dm_pick",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_pick",
+    "count": 1
+  }
+}

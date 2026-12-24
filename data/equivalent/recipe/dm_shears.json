@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M",
+    "D "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_shears",
+    "count": 1
+  }
+}

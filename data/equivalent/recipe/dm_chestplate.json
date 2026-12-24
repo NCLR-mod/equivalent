@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "M M",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_chestplate",
+    "count": 1
+  }
+}

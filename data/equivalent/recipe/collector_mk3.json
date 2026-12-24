@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GUG",
+    "GPG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glowstone",
+    "P": "equivalent:collector_mk2",
+    "U": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:collector_mk3",
+    "count": 1
+  }
+}

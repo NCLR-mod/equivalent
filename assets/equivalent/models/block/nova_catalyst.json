@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "equivalent:block/explosives/bottom",
+    "side": "equivalent:block/explosives/nova_side",
+    "top": "equivalent:block/explosives/top"
+  }
+}

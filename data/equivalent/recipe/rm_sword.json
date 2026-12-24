@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R",
+    "R",
+    "S"
+  ],
+  "key": {
+    "R": "equivalent:red_matter",
+    "S": "equivalent:dm_sword"
+  },
+  "result": {
+    "id": "equivalent:rm_sword",
+    "count": 1
+  }
+}

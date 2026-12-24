@@ -1,0 +1,52 @@
+{
+  "template": "minecraft:netherite_sword",
+  "max_stack_size": 1,
+  "components": {
+    "!minecraft:max_damage": {},
+    "!minecraft:damage": {},
+    "!minecraft:enchantable": {},
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:attack_damage",
+        "id": "equivalent:rm_katar_attack_damage",
+        "amount": 23.0,
+        "slot": "mainhand",
+        "operation": "add_value"
+      },
+      {
+        "type": "minecraft:attack_speed",
+        "id": "equivalent:rm_katar_attack_speed",
+        "amount": -2.4,
+        "slot": "mainhand",
+        "operation": "add_value"
+      }
+    ],
+    "minecraft:tool": {
+      "rules": [
+        {
+          "blocks": "minecraft:cobweb",
+          "speed": 15.0,
+          "correct_for_drops": true
+        },
+        {
+          "blocks": "#minecraft:mineable/axe",
+          "speed": 16.0,
+          "correct_for_drops": true
+        },
+        {
+          "blocks": "#minecraft:mineable/hoe",
+          "speed": 16.0,
+          "correct_for_drops": true
+        },
+        {
+          "blocks": "#equivalent:mineable/katar",
+          "speed": 16.0,
+          "correct_for_drops": true
+        }
+      ],
+      "default_mining_speed": 1.0,
+      "damage_per_block": 0,
+      "can_destroy_blocks_in_creative": false
+    }
+  }
+}

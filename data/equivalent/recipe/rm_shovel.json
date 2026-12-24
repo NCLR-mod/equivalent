@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R",
+    "S",
+    "M"
+  ],
+  "key": {
+    "M": "equivalent:dark_matter",
+    "R": "equivalent:red_matter",
+    "S": "equivalent:dm_shovel"
+  },
+  "result": {
+    "id": "equivalent:rm_shovel",
+    "count": 1
+  }
+}

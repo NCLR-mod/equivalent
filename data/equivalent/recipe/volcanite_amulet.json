@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "DDD",
+    "LLL"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter",
+    "L": "minecraft:lava_bucket"
+  },
+  "result": {
+    "id": "equivalent:volcanite_amulet",
+    "count": 1
+  }
+}

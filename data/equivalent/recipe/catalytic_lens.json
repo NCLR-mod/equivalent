@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "equivalent:catalytic_lens",
+  "pattern": [
+    "MMM",
+    "DMH",
+    "MMM"
+  ],
+  "key": {
+    "D": "equivalent:destruction_catalyst",
+    "H": "equivalent:hyperkinetic_lens",
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:catalytic_lens",
+    "count": 1
+  }
+}

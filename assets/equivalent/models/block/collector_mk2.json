@@ -1,0 +1,6 @@
+{
+  "parent": "equivalent:block/collector_mk1",
+  "textures": {
+    "top": "equivalent:block/collectors/top_2"
+  }
+}

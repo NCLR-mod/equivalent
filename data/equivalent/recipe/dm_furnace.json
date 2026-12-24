@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DFD",
+    "DDD"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter_block",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "equivalent:dm_furnace",
+    "count": 1
+  }
+}

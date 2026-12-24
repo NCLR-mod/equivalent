@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "equivalent:item/watch_of_flowing_time_on",
+      "predicate": {
+        "equivalent:active": 1.0
+      }
+    }
+  ],
+  "textures": {
+    "layer0": "equivalent:item/rings/time_watch_off"
+  }
+}

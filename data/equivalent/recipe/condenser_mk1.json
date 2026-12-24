@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ODO",
+    "DCD",
+    "ODO"
+  ],
+  "key": {
+    "C": "equivalent:alchemical_chest",
+    "D": "minecraft:diamond",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "equivalent:condenser_mk1",
+    "count": 1
+  }
+}

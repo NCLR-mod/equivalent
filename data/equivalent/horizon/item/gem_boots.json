@@ -1,0 +1,45 @@
+{
+  "template": "minecraft:netherite_boots",
+  "max_stack_size": 1,
+  "components": {
+    "!minecraft:max_damage": {},
+    "!minecraft:damage": {},
+    "!minecraft:enchantable": {},
+    "minecraft:equippable": {
+      "slot": "feet",
+      "asset_id": "equivalent:gem_armor",
+      "equip_sound": "minecraft:item.armor.equip_diamond",
+      "damage_on_hurt": false
+    },
+    "minecraft:attribute_modifiers": [
+      {
+        "type": "minecraft:armor",
+        "id": "equivalent:gem_boots_armor",
+        "amount": 3,
+        "slot": "feet",
+        "operation": "add_value"
+      },
+      {
+        "type": "minecraft:armor_toughness",
+        "id": "equivalent:gem_boots_armor_toughness",
+        "amount": 2,
+        "slot": "feet",
+        "operation": "add_value"
+      },
+      {
+        "type": "minecraft:knockback_resistance",
+        "id": "equivalent:gem_boots_knockback_resistance",
+        "amount": 0.25,
+        "slot": "feet",
+        "operation": "add_value"
+      },
+      {
+        "type": "minecraft:movement_speed",
+        "id": "equivalent:gem_boots_movement_speed",
+        "amount": 1.0,
+        "slot": "feet",
+        "operation": "add_multiplied_total"
+      }
+    ]
+  }
+}

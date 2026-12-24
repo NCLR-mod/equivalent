@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#equivalent:alchemical_bags",
+    "minecraft:red_dye"
+  ],
+  "result": {
+    "id": "equivalent:red_alchemical_bag",
+    "count": 1
+  }
+}

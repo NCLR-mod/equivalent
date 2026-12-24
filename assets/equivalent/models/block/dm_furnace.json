@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "equivalent:block/matter_furnace/dm_off",
+    "side": "equivalent:block/dark_matter_block",
+    "top": "equivalent:block/dark_matter_block"
+  }
+}

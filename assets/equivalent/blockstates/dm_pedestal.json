@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "equivalent:block/dm_pedestal"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RR",
+    "RA",
+    " M"
+  ],
+  "key": {
+    "A": "equivalent:dm_axe",
+    "M": "equivalent:dark_matter",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_axe",
+    "count": 1
+  }
+}

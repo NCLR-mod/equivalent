@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "RLR",
+    "SSS"
+  ],
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "R": "equivalent:red_matter",
+    "S": "minecraft:sugar"
+  },
+  "result": {
+    "id": "equivalent:body_stone",
+    "count": 1
+  }
+}

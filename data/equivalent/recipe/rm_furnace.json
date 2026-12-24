@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "RFR"
+  ],
+  "key": {
+    "F": "equivalent:dm_furnace",
+    "R": "equivalent:red_matter_block"
+  },
+  "result": {
+    "id": "equivalent:rm_furnace",
+    "count": 1
+  }
+}

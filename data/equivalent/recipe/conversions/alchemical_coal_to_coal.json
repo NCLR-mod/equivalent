@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:philosophers_stone",
+    "equivalent:alchemical_coal"
+  ],
+  "result": {
+    "id": "minecraft:coal",
+    "count": 4
+  }
+}

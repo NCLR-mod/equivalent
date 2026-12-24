@@ -1,0 +1,20 @@
+{
+  "title": "itemGroup.equivalent.components",
+  "icon": "equivalent:klein_star_omega",
+  "items": [
+    "equivalent:iron_band",
+    "equivalent:volcanite_amulet",
+    "equivalent:evertide_amulet",
+    "equivalent:body_stone",
+    "equivalent:soul_stone",
+    "equivalent:watch_of_flowing_time",
+    "equivalent:black_hole_band",
+    "equivalent:swiftwolf_rending_gale",
+    "equivalent:klein_star_ein",
+    "equivalent:klein_star_zwei",
+    "equivalent:klein_star_drei",
+    "equivalent:klein_star_vier",
+    "equivalent:klein_star_sphere",
+    "equivalent:klein_star_omega"
+  ]
+}

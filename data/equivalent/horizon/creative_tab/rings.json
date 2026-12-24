@@ -1,0 +1,19 @@
+{
+  "title": "itemGroup.equivalent.rings",
+  "icon": "equivalent:arcana_ring",
+  "items": [
+    "equivalent:zero_ring",
+    "equivalent:ignition_ring",
+    "equivalent:arcana_ring",
+    "equivalent:archangel_smite",
+    "equivalent:harvest_goddess_band",
+    "equivalent:gem_of_eternal_density",
+    "equivalent:void_ring",
+    "equivalent:destruction_catalyst",
+    "equivalent:hyperkinetic_lens",
+    "equivalent:catalytic_lens",
+    "equivalent:mercurial_eye",
+    "equivalent:nova_catalyst",
+    "equivalent:nova_cataclysm"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "title": "itemGroup.equivalent.tools",
+  "icon": "equivalent:transmutation_table",
+  "items": [
+    "equivalent:transmutation_table",
+    "equivalent:transmutation_tablet",
+    "equivalent:philosophers_stone",
+    "equivalent:alchemical_coal",
+    "equivalent:alchemical_coal_block",
+    "equivalent:mobius_fuel",
+    "equivalent:mobius_fuel_block",
+    "equivalent:aeternalis_fuel",
+    "equivalent:aeternalis_fuel_block",
+    "equivalent:dark_matter",
+    "equivalent:dark_matter_block",
+    "equivalent:red_matter",
+    "equivalent:red_matter_block",
+    "equivalent:low_covalence_dust",
+    "equivalent:medium_covalence_dust",
+    "equivalent:high_covalence_dust"
+  ]
+}

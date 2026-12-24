@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:body_stone",
+    "equivalent:soul_stone"
+  ],
+  "result": {
+    "id": "equivalent:life_stone",
+    "count": 1
+  }
+}

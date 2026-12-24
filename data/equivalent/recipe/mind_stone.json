@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "RLR",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "L": "minecraft:lapis_lazuli",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:mind_stone",
+    "count": 1
+  }
+}

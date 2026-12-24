@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MDM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "D": "equivalent:dm_chestplate",
+    "M": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_chestplate",
+    "count": 1
+  }
+}

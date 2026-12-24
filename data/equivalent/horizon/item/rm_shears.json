@@ -1,0 +1,21 @@
+{
+  "template": "minecraft:shears",
+  "max_stack_size": 1,
+  "components": {
+    "!minecraft:max_damage": {},
+    "!minecraft:damage": {},
+    "!minecraft:enchantable": {},
+    "minecraft:tool": {
+      "rules": [
+        {
+          "blocks": "#equivalent:mineable/shears",
+          "speed": 15.0,
+          "correct_for_drops": true
+        }
+      ],
+      "default_mining_speed": 1.0,
+      "damage_per_block": 0,
+      "can_destroy_blocks_in_creative": true
+    }
+  }
+}

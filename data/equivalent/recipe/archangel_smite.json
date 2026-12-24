@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BFB",
+    "MIM",
+    "BFB"
+  ],
+  "key": {
+    "B": "minecraft:bow",
+    "F": "minecraft:feather",
+    "I": "equivalent:iron_band",
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:archangel_smite",
+    "count": 1
+  }
+}

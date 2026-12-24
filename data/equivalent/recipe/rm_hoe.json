@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RR",
+    " H",
+    " M"
+  ],
+  "key": {
+    "H": "equivalent:dm_hoe",
+    "M": "equivalent:dark_matter",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_hoe",
+    "count": 1
+  }
+}

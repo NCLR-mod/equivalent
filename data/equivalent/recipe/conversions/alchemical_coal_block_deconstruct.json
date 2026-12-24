@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:alchemical_coal_block"
+  ],
+  "result": {
+    "id": "equivalent:alchemical_coal",
+    "count": 9
+  }
+}

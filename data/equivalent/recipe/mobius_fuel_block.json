@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FFF",
+    "FFF"
+  ],
+  "key": {
+    "F": "equivalent:mobius_fuel"
+  },
+  "result": {
+    "id": "equivalent:mobius_fuel_block",
+    "count": 1
+  }
+}

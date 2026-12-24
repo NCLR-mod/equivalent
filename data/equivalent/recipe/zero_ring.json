@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS",
+    "MIM",
+    "SBS"
+  ],
+  "key": {
+    "B": "minecraft:snowball",
+    "I": "equivalent:iron_band",
+    "M": "equivalent:dark_matter",
+    "S": "minecraft:snow_block"
+  },
+  "result": {
+    "id": "equivalent:zero_ring",
+    "count": 1
+  }
+}

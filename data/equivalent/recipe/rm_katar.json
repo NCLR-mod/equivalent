@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "123",
+    "4RR",
+    "RRR"
+  ],
+  "key": {
+    "1": "equivalent:rm_shears",
+    "2": "equivalent:rm_axe",
+    "3": "equivalent:rm_sword",
+    "4": "equivalent:rm_hoe",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_katar",
+    "count": 1
+  }
+}

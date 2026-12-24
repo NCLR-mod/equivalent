@@ -1,0 +1,50 @@
+{
+  "charge": {
+    "sounds": [
+      "equivalent:item/pecharge"
+    ],
+    "subtitle": "sound_event.equivalent.charge"
+  },
+  "destruct": {
+    "sounds": [
+      "equivalent:item/pedestruct"
+    ],
+    "subtitle": "sound_event.equivalent.destruct"
+  },
+  "heal": {
+    "sounds": [
+      "equivalent:item/peheal"
+    ],
+    "subtitle": "sound_event.equivalent.heal"
+  },
+  "power": {
+    "sounds": [
+      "equivalent:item/pepower"
+    ],
+    "subtitle": "sound_event.equivalent.power"
+  },
+  "transmute": {
+    "sounds": [
+      "equivalent:item/petransmute"
+    ],
+    "subtitle": "sound_event.equivalent.transmute"
+  },
+  "uncharge": {
+    "sounds": [
+      "equivalent:item/peuncharge"
+    ],
+    "subtitle": "sound_event.equivalent.uncharge"
+  },
+  "watermagic": {
+    "sounds": [
+      "equivalent:item/pewatermagic"
+    ],
+    "subtitle": "sound_event.equivalent.watermagic"
+  },
+  "windmagic": {
+    "sounds": [
+      "equivalent:item/pewindmagic"
+    ],
+    "subtitle": "sound_event.equivalent.windmagic"
+  }
+}

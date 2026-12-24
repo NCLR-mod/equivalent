@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "DID",
+    "SFS"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter",
+    "F": "#minecraft:flowers",
+    "I": "equivalent:iron_band",
+    "S": "#minecraft:saplings"
+  },
+  "result": {
+    "id": "equivalent:harvest_goddess_band",
+    "count": 1
+  }
+}

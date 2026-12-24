@@ -1,0 +1,10 @@
+{
+  "values": [
+    {
+      "id": "#c:mineable/morning_star",
+      "required": false
+    },
+    "#equivalent:mineable/hammer",
+    "#minecraft:mineable/shovel"
+  ]
+}

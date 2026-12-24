@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "M",
+    "M",
+    "D"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_sword",
+    "count": 1
+  }
+}

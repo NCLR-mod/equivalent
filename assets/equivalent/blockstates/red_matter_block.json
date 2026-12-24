@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "equivalent:block/red_matter_block"
+    }
+  }
+}

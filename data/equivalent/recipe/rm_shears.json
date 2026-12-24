@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R",
+    "S "
+  ],
+  "key": {
+    "R": "equivalent:red_matter",
+    "S": "equivalent:dm_shears"
+  },
+  "result": {
+    "id": "equivalent:rm_shears",
+    "count": 1
+  }
+}

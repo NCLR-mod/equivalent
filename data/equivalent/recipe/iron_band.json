@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ILI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": [
+      "minecraft:lava_bucket",
+      "equivalent:volcanite_amulet"
+    ]
+  },
+  "result": {
+    "id": "equivalent:iron_band",
+    "count": 1
+  }
+}

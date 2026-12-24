@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:rm_leggings",
+    "equivalent:black_hole_band",
+    "equivalent:watch_of_flowing_time",
+    {
+      "type": "neoforge:components",
+      "items": "equivalent:klein_star_omega",
+      "components": {
+        "!minecraft:custom_data": {}
+      }
+    }
+  ],
+  "result": {
+    "id": "equivalent:gem_leggings",
+    "count": 1
+  }
+}

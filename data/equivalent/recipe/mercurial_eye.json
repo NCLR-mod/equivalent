@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OBO",
+    "BRB",
+    "BDB"
+  ],
+  "key": {
+    "B": "minecraft:bricks",
+    "D": "minecraft:diamond",
+    "O": "minecraft:obsidian",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:mercurial_eye",
+    "count": 1
+  }
+}

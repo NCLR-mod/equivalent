@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "WAW",
+    "WWW"
+  ],
+  "key": {
+    "A": "equivalent:alchemical_chest",
+    "C": "equivalent:high_covalence_dust",
+    "W": "minecraft:orange_wool"
+  },
+  "result": {
+    "id": "equivalent:orange_alchemical_bag",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "DID",
+    "SSS"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter",
+    "I": "equivalent:iron_band",
+    "S": "minecraft:string"
+  },
+  "result": {
+    "id": "equivalent:black_hole_band",
+    "count": 1
+  }
+}

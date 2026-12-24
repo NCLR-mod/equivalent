@@ -1,0 +1,6 @@
+{
+  "parent": "equivalent:block/nova_catalyst",
+  "textures": {
+    "side": "equivalent:block/explosives/nova1_side"
+  }
+}

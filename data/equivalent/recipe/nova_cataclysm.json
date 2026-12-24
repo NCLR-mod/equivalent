@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:nova_catalyst",
+    "equivalent:aeternalis_fuel"
+  ],
+  "result": {
+    "id": "equivalent:nova_cataclysm",
+    "count": 2
+  }
+}

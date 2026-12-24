@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RDR",
+    "RDR",
+    "DDD"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter_block",
+    "R": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_pedestal",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "equivalent:block/base_chest",
+  "textures": {
+    "chest": "equivalent:block/condenser_mk1",
+    "particle": "equivalent:block/condenser_mk1"
+  }
+}

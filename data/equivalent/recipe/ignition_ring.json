@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FMF",
+    "DID",
+    "FMF"
+  ],
+  "key": {
+    "D": "equivalent:dark_matter",
+    "F": "minecraft:flint_and_steel",
+    "I": "equivalent:iron_band",
+    "M": "equivalent:mobius_fuel"
+  },
+  "result": {
+    "id": "equivalent:ignition_ring",
+    "count": 1
+  }
+}

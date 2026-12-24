@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "MDM",
+    "M M"
+  ],
+  "key": {
+    "D": "equivalent:dm_leggings",
+    "M": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_leggings",
+    "count": 1
+  }
+}

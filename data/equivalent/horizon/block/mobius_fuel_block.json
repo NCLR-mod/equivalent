@@ -1,0 +1,14 @@
+{
+  "template": "minecraft:coal_block",
+  "properties": {
+    "hardness": 5,
+    "explosion_resistance": 6
+  },
+  "item": true,
+  "components": {
+    "minecraft:cooking_fuel": {
+      "burn_time": 230400,
+      "speed_multiplier": 1.0
+    }
+  }
+}

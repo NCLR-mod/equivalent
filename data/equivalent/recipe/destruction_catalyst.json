@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NMN",
+    "MFM",
+    "NMN"
+  ],
+  "key": {
+    "F": "minecraft:flint_and_steel",
+    "M": "equivalent:mobius_fuel",
+    "N": "equivalent:nova_catalyst"
+  },
+  "result": {
+    "id": "equivalent:destruction_catalyst",
+    "count": 1
+  }
+}

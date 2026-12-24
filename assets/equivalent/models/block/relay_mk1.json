@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "equivalent:block/relays/other",
+    "front": "equivalent:block/relays/front",
+    "side": "equivalent:block/relays/other",
+    "top": "equivalent:block/relays/top_1"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "equivalent:light_blue_alchemical_bag",
+    "equivalent:pink_alchemical_bag",
+    "equivalent:brown_alchemical_bag",
+    "equivalent:gray_alchemical_bag",
+    "equivalent:yellow_alchemical_bag",
+    "equivalent:purple_alchemical_bag",
+    "equivalent:red_alchemical_bag",
+    "equivalent:orange_alchemical_bag",
+    "equivalent:black_alchemical_bag",
+    "equivalent:blue_alchemical_bag",
+    "equivalent:light_gray_alchemical_bag",
+    "equivalent:cyan_alchemical_bag",
+    "equivalent:green_alchemical_bag",
+    "equivalent:magenta_alchemical_bag",
+    "equivalent:lime_alchemical_bag",
+    "equivalent:white_alchemical_bag"
+  ]
+}

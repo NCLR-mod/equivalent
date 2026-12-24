@@ -1,0 +1,9 @@
+{
+  "values": [
+    {
+      "id": "#c:mineable/hammer",
+      "required": false
+    },
+    "#minecraft:mineable/pickaxe"
+  ]
+}

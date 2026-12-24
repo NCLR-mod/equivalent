@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MMM",
+    "MDM",
+    "MMM"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "equivalent:mobius_fuel"
+  },
+  "result": {
+    "id": "equivalent:klein_star_ein",
+    "count": 1
+  }
+}

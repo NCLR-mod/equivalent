@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GTG",
+    "GDG",
+    "GFG"
+  ],
+  "key": {
+    "D": "minecraft:diamond_block",
+    "F": "minecraft:furnace",
+    "G": "minecraft:glowstone",
+    "T": "minecraft:glass"
+  },
+  "result": {
+    "id": "equivalent:collector_mk1",
+    "count": 1
+  }
+}

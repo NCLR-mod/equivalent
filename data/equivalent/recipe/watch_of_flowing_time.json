@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DGD",
+    "OCO",
+    "DGD"
+  ],
+  "key": {
+    "C": "minecraft:clock",
+    "D": "equivalent:dark_matter",
+    "G": "minecraft:glowstone",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "equivalent:watch_of_flowing_time",
+    "count": 1
+  }
+}

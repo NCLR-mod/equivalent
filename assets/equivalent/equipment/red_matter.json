@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "equivalent:red_matter"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "equivalent:red_matter"
+      }
+    ]
+  }
+}

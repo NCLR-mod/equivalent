@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MDM",
+    "M M"
+  ],
+  "key": {
+    "D": "equivalent:dm_boots",
+    "M": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:rm_boots",
+    "count": 1
+  }
+}

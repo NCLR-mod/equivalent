@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:aeternalis_fuel_block"
+  ],
+  "result": {
+    "id": "equivalent:aeternalis_fuel",
+    "count": 9
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RDR",
+    "DPD",
+    "GGG"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "minecraft:glowstone_dust",
+    "P": "equivalent:philosophers_stone",
+    "R": "minecraft:redstone_torch"
+  },
+  "result": {
+    "id": "equivalent:interdiction_torch",
+    "count": 1
+  }
+}

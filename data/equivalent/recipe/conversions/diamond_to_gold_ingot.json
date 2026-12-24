@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "equivalent:philosophers_stone",
+    "minecraft:diamond"
+  ],
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 4
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "equivalent:transmutation_table",
+    "equivalent:aeternalis_fuel_block",
+    "equivalent:alchemical_coal_block",
+    "equivalent:dark_matter_block",
+    "equivalent:mobius_fuel_block",
+    "equivalent:red_matter_block",
+    "equivalent:collector_mk1",
+    "equivalent:collector_mk2",
+    "equivalent:collector_mk3",
+    "equivalent:relay_mk1",
+    "equivalent:relay_mk2",
+    "equivalent:relay_mk3",
+    "equivalent:dm_furnace",
+    "equivalent:rm_furnace"
+  ]
+}

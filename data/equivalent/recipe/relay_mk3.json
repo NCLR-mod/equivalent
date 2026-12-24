@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OUO",
+    "OPO",
+    "OOO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "P": "equivalent:relay_mk2",
+    "U": "equivalent:red_matter"
+  },
+  "result": {
+    "id": "equivalent:relay_mk3",
+    "count": 1
+  }
+}

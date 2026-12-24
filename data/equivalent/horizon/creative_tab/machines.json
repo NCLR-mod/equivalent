@@ -1,0 +1,19 @@
+{
+  "title": "itemGroup.equivalent.machines",
+  "icon": "equivalent:condenser_mk2",
+  "items": [
+    "equivalent:alchemical_chest",
+    "equivalent:condenser_mk1",
+    "equivalent:condenser_mk2",
+    "equivalent:collector_mk1",
+    "equivalent:collector_mk2",
+    "equivalent:collector_mk3",
+    "equivalent:relay_mk1",
+    "equivalent:relay_mk2",
+    "equivalent:relay_mk3",
+    "equivalent:dm_furnace",
+    "equivalent:rm_furnace",
+    "equivalent:dm_pedestal",
+    "equivalent:interdiction_torch"
+  ]
+}

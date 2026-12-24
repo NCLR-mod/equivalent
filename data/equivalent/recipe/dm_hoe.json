@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MM",
+    " D",
+    " D"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "equivalent:dark_matter"
+  },
+  "result": {
+    "id": "equivalent:dm_hoe",
+    "count": 1
+  }
+}
