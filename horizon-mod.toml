@@ -1,7 +1,7 @@
 id = "equivalent"
 name = "等价交换"
-version = "0.5.8"
-description = "ProjectE 等价交换移植：转换桌、分级材料与装备、炼金机器、戒指护符、炼金袋和便携合成。转换桌兼容原版和等价交换物品，卖出解锁。"
+version = "0.6.0"
+description = "ProjectE 等价交换移植：转换桌、分级材料与装备、炼金机器、戒指护符、炼金袋和便携合成，含世界嬗变规则表（363 条）、EMC 表覆盖与玩家 EMC/知识库管理命令、只读炼金袋预览。转换桌兼容原版和等价交换物品，卖出解锁。"
 authors = ["NCLR community"]
 credits = "EMC：d3xc0/projecte-horizon 与 ProjectE；原版贴图：ProjectE、EE2 与 MidnightLightning，按用户提供授权使用。"
 api = "0.2"
@@ -10,5 +10,5 @@ capabilities = ["registries"]
 wasm_memory_mib = 128
 
 [wasm]
-sha512 = "4245a0bfb94b7d2165e77be91611142729b64256904ea3d971a8ff41007c9386df9db5515ab86e21978ca510d0909da57d5d36c21f740bea5216e2b2ec98fbc1"
+sha512 = "1ae73b887d03918eb12b3d4f96831dce979cacd1cf902ed8d009532a2b70aefe7d463c23c9af2a69b3b5e48327d5e0c737bc4b256550b05fd8234cd96d0b2b7a"
 toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"
