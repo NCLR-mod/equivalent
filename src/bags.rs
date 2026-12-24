@@ -9,6 +9,8 @@ fn color(h:&dyn Host,i:&ItemStack)->Option<usize>{
  COLORS.iter().position(|x|x==&c)
 }
 pub fn lookup(h:&dyn Host,s:&ItemStack)->bool{color(h,s).is_some()}
+/// The bag colour `name` names, case-insensitively, for the `showbag` command.
+pub fn color_named(name:&str)->Option<usize>{COLORS.iter().position(|c|c.eq_ignore_ascii_case(name.trim()))}
 #[derive(Clone)]
 struct View{bag:usize, page:usize, dim:String, window:i32}
 #[derive(Default)]
@@ -146,3 +148,32 @@ impl Bags{
   true
  }
 }
+
+/// Read-only bag previews opened by `/emc showbag`: (viewer, window) -> what was shown.
+fn previews()->&'static Mutex<BTreeMap<(u128,i32),Vec<Option<ItemStack>>>>{
+ static PREVIEWS:OnceLock<Mutex<BTreeMap<(u128,i32),Vec<Option<ItemStack>>>>> = OnceLock::new();
+ PREVIEWS.get_or_init(Default::default)
+}
+/// Open a read-only view of `target`'s bag for `viewer`. The host caps a menu at
+/// six rows, so the first 54 of the 104 slots are shown.
+pub fn show(h:&mut dyn ServerHost,viewer:u128,bag:usize,target:PlayerRef)->bool{
+ let Ok((_,_,bags))=read(h,target)else{return false};
+ let Ok(saved)=slots(h,&bags,bag)else{return false};
+ let mut icons:Vec<Option<ItemStack>>=saved.into_iter().take(54).collect();
+ icons.resize(54,None);
+ let name=target.name(h).unwrap_or_default();
+ let text=Text::literal(format!("{}色炼金术士袋 · {} 的只读预览",LABELS[bag],name));
+ let Ok(Some(window))=h.open_menu(viewer,6,text,icons.clone(),MenuReplace::InPlace)else{return false};
+ if let Ok(mut m)=previews().lock(){m.insert((viewer,window),icons);}
+ true
+}
+/// Undo a click in a read-only preview by writing the snapshot back.
+pub fn restore(h:&mut dyn ServerHost,uuid:u128,window:i32)->bool{
+ let Ok(mut m)=previews().lock()else{return false};
+ let Some(snapshot)=m.get(&(uuid,window)).cloned()else{return false};
+ if h.menu(uuid,window).is_none(){m.remove(&(uuid,window));return true}
+ let _=h.menu_set_items(uuid,window,snapshot);
+ true
+}
+/// Drop a preview once its window closes.
+pub fn forget(uuid:u128,window:i32){if let Ok(mut m)=previews().lock(){m.remove(&(uuid,window));}}

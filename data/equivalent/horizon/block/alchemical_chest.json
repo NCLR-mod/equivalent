@@ -5,5 +5,13 @@
     "explosion_resistance": 10,
     "occludes": false
   },
+  "state_properties": {
+    "open": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "open": "false"
+  },
   "item": true
 }

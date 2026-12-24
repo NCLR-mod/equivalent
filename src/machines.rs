@@ -192,7 +192,13 @@ pub fn click(h:&mut dyn ServerHost,click:&BlockClick<'_>,p:PlayerRef)->bool{
  let Some(l)=p.level(h)else{return false};
  let Some(k)=l.block_state(h,click.pos).and_then(|b|kind(&b.block().id(h)))else{return false};
  let Some(ent)=h.block_entity(l,click.pos)else{return false};
- if p.entity().is_shift_key_down(h)!=Some(true){return p.open_menu(h,ent).ok()==Some(true)}
+ if p.entity().is_shift_key_down(h)!=Some(true){
+  let opened=p.open_menu(h,ent).ok()==Some(true);
+  // The engine gives a mod chest no lid of its own, so the block's own `open` state
+  // drives the model; see `chest`.
+  if opened && matches!(k,Kind::Chest){chest::opened(h,p,click.pos);}
+  return opened
+ }
  if !matches!(k,Kind::Condenser(_)){return false}
  let target=if let Some(s)=click.stack{
   let id=s.item().id(h);

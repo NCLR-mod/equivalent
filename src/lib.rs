@@ -3,6 +3,11 @@ use std::{collections::{BTreeMap,BTreeSet}, sync::{Mutex,OnceLock}};
 
 mod table;
 mod own_emc;
+mod transmute_data;
+mod transmute;
+mod chest;
+mod custom_emc;
+mod pe_commands;
 mod gui;
 mod gear;
 mod armor_parity;
@@ -43,7 +48,16 @@ fn emc_index(id:&str)->Option<usize>{
 fn emc_at(index:usize)->Option<Row>{
     if index<EMC.len(){EMC.get(index).copied()}else{MOD_EMC.get(index-EMC.len()).copied()}
 }
-fn emc(id:&str)->Option<Row>{emc_index(id).and_then(emc_at)}
+fn emc(id:&str)->Option<Row>{
+    let base=emc_index(id).and_then(emc_at);
+    let Some(custom)=custom_emc::value(id) else{return base};
+    // A custom value overrides the table for this id, including one the table never priced.
+    if custom<=0 {return None}
+    match base {
+        Some((key,name,_))=>Some((key,name,custom)),
+        None=>custom_emc::intern(id).map(|key|(key,key,custom))
+    }
+}
 fn string(s: &str) -> Tag { Tag::String(s.into()) }
 fn cmp(data: &Compound, key: &str) -> Option<Compound> {
     match data.get(&key.into()) { Some(Tag::Compound(v)) => Some(v.clone()), _ => None }
@@ -371,6 +385,7 @@ impl Hooks for Equivalent {
         e.commands.extend(gear::commands());
         e.commands.push(Command::new("ee configure"));
         e.commands.extend(["emc","emc search <query:text>","emc clear"].map(Command::new));
+        pe_commands::register(e);
     }
     fn run_mod_command(&self,h:&mut dyn ServerHost,e:&mut RunModCommandEvent<'_>)->Flow {
         if e.command.literals.first().map(String::as_str)==Some("ee"){
@@ -382,6 +397,7 @@ impl Hooks for Equivalent {
             return gear::command(h,e);
         }
         if e.command.literals.first().map(String::as_str)!=Some("emc") {return Flow::Continue}
+        if let Some(flow)=pe_commands::run(h,e) {return flow}
         let CommandSource::Player{player:p,..}=e.source else {return Flow::Cancel};
         let p=*p;
         let query=match e.command.literals.get(1).map(String::as_str) {
@@ -430,15 +446,20 @@ impl Hooks for Equivalent {
         *e.cancellation_result=InteractionResult::Consume;
         Flow::Cancel
     }
-    fn menu_closed(&self,_:&mut dyn ServerHost,e:&mut MenuClosedEvent) {
+    fn menu_closed(&self,h:&mut dyn ServerHost,e:&mut MenuClosedEvent) {
         self.bags.close(e.uuid,e.window);
         self.bench.close(e.uuid,e.window);
         self.config.close(e.uuid,e.window);
+        // A chest lid, and the read-only bag preview a click may have moved things in.
+        chest::closed(h,e.uuid);
+        bags::forget(e.uuid,e.window);
         if let Ok(mut screens)=self.screens.lock() && screens.get(&e.uuid).is_some_and(|v|v.window==e.window) {
             screens.remove(&e.uuid);
         }
     }
     fn menu_clicked(&self,h:&mut dyn ServerHost,e:&mut MenuClickedEvent) {
+        // A `showbag` preview is read-only: put the snapshot back before anything else reads it.
+        if bags::restore(h,e.uuid,e.window){return}
         if self.bags.click(h,e)||self.bench.click(h,e)||self.config.click(h,e){return}
         if !matches!(e.mode,0|1) || !matches!(e.button,0|1) || !(0..SIZE as i32+36).contains(&e.slot) {return}
         let Some(mut v)=self.screens.lock().ok().and_then(|s|s.get(&e.uuid).cloned())
@@ -526,7 +547,12 @@ impl Hooks for Equivalent {
     }
 
     fn player_destroyed_block(&self,h:&mut dyn ServerHost,e:&mut PlayerDestroyedBlockEvent){gear::on_break(&self.gear,h,e);}
-    fn server_tick(&self,h:&mut dyn ServerHost,e:&mut ServerTickEvent<'_>){gear::server_tick(&self.gear,h,e);machines::flush(h);pedestal::flush(h);if bolts::pending(){bolts::sweep(h);}}
+    fn server_tick(&self,h:&mut dyn ServerHost,e:&mut ServerTickEvent<'_>){
+        // Overrides live in the world's data folder, so they are read once the world they
+        // belong to is up, and again when a different world starts its clock over.
+        custom_emc::ensure_loaded(h);
+        gear::server_tick(&self.gear,h,e);machines::flush(h);pedestal::flush(h);if bolts::pending(){bolts::sweep(h);}}
+
     fn item_attribute_modifier(&self,e:&mut ItemAttributeModifierEvent<'_>){gear::attribute(e);}
     #[listener(priority = -100)]
     fn use_item_on_block(&self,side:HostSide<'_>,e:&mut UseItemOnBlockEvent<'_>)->Flow{

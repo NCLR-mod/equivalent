@@ -531,19 +531,9 @@ pub fn world_use(h:&mut dyn ServerHost,p:PlayerRef,click:&BlockClick<'_>,l:Level
  let opts=FLAGS|BlockUpdateFlags::CLIENTS;
  if n=="mercurial_eye" {return eye_use(h,p,l,pos,f,face,state,&from,slot,held);}
  if n=="philosophers_stone" {
-  // Stretch the original daylight swaps only within a fixed batch, and only on a like block.
-  let dest=match (from.as_str(),sneaking){
-   ("minecraft:stone",false)=>"minecraft:cobblestone",("minecraft:cobblestone",false)=>"minecraft:stone",
-   ("minecraft:stone"|"minecraft:cobblestone",true)=>"minecraft:grass_block",
-   ("minecraft:dirt"|"minecraft:grass_block",false)=>"minecraft:sand",
-   ("minecraft:grass_block"|"minecraft:dirt",true)=>"minecraft:cobblestone",
-   ("minecraft:sand",false)=>"minecraft:grass_block",("minecraft:sand",true)=>"minecraft:cobblestone",
-   ("minecraft:gravel",false)=>"minecraft:sandstone",("minecraft:sandstone",false)=>"minecraft:gravel",
-   ("minecraft:water",true)=>"minecraft:ice",("minecraft:ice",_)=>"minecraft:water",
-   ("minecraft:lava",true)=>"minecraft:obsidian",
-   _=>return false
-  };
-  let Some(w)=standard(h,dest)else{return true};
+  // Upstream's world transmutation table decides the swap, so the stone also covers the
+  // colour, oxidization and wood families the shipped data files list.
+  let Some(w)=transmute::state_for(h,state,sneaking)else{return false};
   let c=gear::number(s,CHARGE).clamp(0,4) as i32;let shape=mode(s,3);
   // To respect placement hooks from other mods, replace only the clicked cell unless this
   // is a host/admin explicitly using a charged item.
@@ -558,9 +548,12 @@ pub fn world_use(h:&mut dyn ServerHost,p:PlayerRef,click:&BlockClick<'_>,l:Level
    }}}
   }
   for q in targets.into_iter().take(32){
-   if l.is_loaded(h,q)&&p.may_use_item_at(h,q,face,s)==Some(true)&&l.block_state(h,q)==Some(state){
-    let _=l.set_block(h,q,w,opts);
-   }
+   if !l.is_loaded(h,q)||p.may_use_item_at(h,q,face,s)!=Some(true){continue}
+   let Some((at,_))=block_at(h,l,q)else{continue};
+   // A batch cell follows its own rule, so a mixed slab of colours converts piecewise.
+   let to=if at==state{Some(w)}else{transmute::state_for(h,at,sneaking)};
+   let Some(to)=to else{continue};
+   let _=l.set_block(h,q,to,opts);
   }
   return true
  }
