@@ -194,9 +194,9 @@ pub fn click(h:&mut dyn ServerHost,click:&BlockClick<'_>,p:PlayerRef)->bool{
  let Some(ent)=h.block_entity(l,click.pos)else{return false};
  if p.entity().is_shift_key_down(h)!=Some(true){
   let opened=p.open_menu(h,ent).ok()==Some(true);
-  // The engine gives a mod chest no lid of its own, so the block's own `open` state
-  // drives the model; see `chest`.
-  if opened && matches!(k,Kind::Chest){chest::opened(h,p,click.pos);}
+  // The engine gives a mod chest no lid and a mod container no sound of its own, so
+  // `chest` keeps the chest's `open` state and plays both sounds; see it.
+  if opened{chest::opened(h,p,click.pos,matches!(k,Kind::Chest));}
   return opened
  }
  if !matches!(k,Kind::Condenser(_)){return false}
@@ -218,7 +218,17 @@ struct Machine;
 impl BlockPart for Machine {}
 #[mod_api::horizon_part]
 impl BlockEntityPart for Machine{
- fn block_entity_ticks(&self,_:&dyn Host,e:&mut BlockEntityTicksEvent<'_>){e.ticks|=!matches!(kind(e.block),None|Some(Kind::Chest));}
+ fn block_entity_ticks(&self,_:&dyn Host,e:&mut BlockEntityTicksEvent<'_>){e.ticks|=kind(e.block).is_some();}
+ fn block_entity_client_ticks(&self,_:&dyn ClientHost,e:&mut BlockEntityClientTicksEvent<'_>){e.ticks|=matches!(kind(e.block),Some(Kind::Chest));}
+ fn block_entity_client_tick(&self,h:&mut dyn ClientHost,e:&mut BlockEntityClientTickEvent<'_>){
+  if !matches!(kind(e.entity.id()),Some(Kind::Chest)){return}
+  let states=h.block_states();
+  let open=e.state.property(&states,"open").ok().flatten()==Some("true");
+  chest::client_tick(e.pos,open);
+ }
+ fn block_entity_submit(&self,h:&dyn ClientHost,e:&mut BlockEntitySubmitEvent<'_>){
+  if matches!(kind(e.entity.id()),Some(Kind::Chest)){chest::submit(h,e);}
+ }
  fn screen(&self,_:&dyn Host,e:&mut ScreenEvent<'_>)->Option<Screen>{
   let k=kind(e.block)?;let (_,width,height,inventory_x,inventory_y)=k.ui();
   Some(Screen{width,height,slots:k.slots(),inventory_x,inventory_y,own_background:true,own_labels:true,..Default::default()})
@@ -289,6 +299,9 @@ impl BlockEntityPart for Machine{
   *e.reply=BlockEntityTickReply::Unchanged;
   let Some(k)=kind(e.entity.id())else{return};
   let dim=h.dimension().to_string();let Some(l)=h.level(&dim)else{return};
+  // A chest has no machine work: it only keeps its lid honest when a saved world
+  // left it up (see `chest::repair`), before the item check below.
+  if matches!(k,Kind::Chest){chest::repair(h,l,&dim,e.pos);return}
   let (a,n,m)=k.ports();if e.entity.items.len()!=a+n+m{return}
   let mut balance=energy(&e.entity.nbt,k);
   let mut next=e.entity.nbt.clone();
