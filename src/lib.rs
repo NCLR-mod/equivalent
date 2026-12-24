@@ -3,6 +3,7 @@ use std::{collections::{BTreeMap,BTreeSet}, sync::{Mutex,OnceLock}};
 
 mod table;
 mod own_emc;
+mod cross_emc;
 mod transmute_data;
 mod transmute;
 mod chest;
@@ -24,6 +25,7 @@ mod nova;
 mod workbench;
 use table::EMC;
 use own_emc::MOD_EMC;
+use cross_emc::CROSS_EMC;
 const TABLE: &str = "equivalent:transmutation_table";
 const TABLET: &str = "equivalent:transmutation_tablet";
 const SAVE: &str = "equivalent:ledger_v1";
@@ -43,10 +45,14 @@ type Row = (&'static str, &'static str, i64);
 fn emc_index(id:&str)->Option<usize>{
     if id.starts_with("equivalent:") {
         MOD_EMC.binary_search_by(|row|row.0.cmp(id)).ok().map(|i|EMC.len()+i)
+    }else if id.starts_with("avaritia:") {
+        CROSS_EMC.binary_search_by(|row|row.0.cmp(id)).ok().map(|i|EMC.len()+MOD_EMC.len()+i)
     }else{EMC.binary_search_by(|row|row.0.cmp(id)).ok()}
 }
 fn emc_at(index:usize)->Option<Row>{
-    if index<EMC.len(){EMC.get(index).copied()}else{MOD_EMC.get(index-EMC.len()).copied()}
+    if index<EMC.len(){EMC.get(index).copied()}
+    else if index<EMC.len()+MOD_EMC.len(){MOD_EMC.get(index-EMC.len()).copied()}
+    else{CROSS_EMC.get(index-EMC.len()-MOD_EMC.len()).copied()}
 }
 fn emc(id:&str)->Option<Row>{
     let base=emc_index(id).and_then(emc_at);
@@ -78,7 +84,7 @@ impl Ledger {
         };
         let mut learned=BTreeSet::new();
         if let Some(Tag::List(ids))=save.get(&"learned".into()) {
-            for entry in ids.iter().take(EMC.len()+MOD_EMC.len()) {
+            for entry in ids.iter().take(EMC.len()+MOD_EMC.len()+CROSS_EMC.len()) {
                 if let Tag::String(id)=entry && let Some(row)=emc(&id.to_string_lossy()) {learned.insert(row.0);}
             }
         }
