@@ -452,6 +452,20 @@ impl Hooks for Equivalent {
         *e.cancellation_result=InteractionResult::Consume;
         Flow::Cancel
     }
+    /// The engine's own container hooks: a menu opens for a player whoever asked
+    /// for it, so this hears a mod container the engine opened itself, and the
+    /// chest's lid follows the menu, not this mod's `open_menu`.
+    fn player_container_open(&self,h:&mut dyn ServerHost,e:&mut PlayerContainerOpenEvent<'_>){
+        let Some(pos)=e.pos else{return};
+        let Some(l)=h.level(e.dimension) else{return};
+        let Some(state)=l.block_state(h,pos) else{return};
+        if !machines::is_machine(&state.block().id(h)){return}
+        let chest=machines::is_chest(&state.block().id(h));
+        chest::opened(h,e.player,e.dimension,pos,chest);
+    }
+    fn player_container_close(&self,h:&mut dyn ServerHost,e:&mut PlayerContainerCloseEvent<'_>){
+        chest::closed(h,e.player);
+    }
     fn menu_closed(&self,h:&mut dyn ServerHost,e:&mut MenuClosedEvent) {
         self.bags.close(e.uuid,e.window);
         self.bench.close(e.uuid,e.window);

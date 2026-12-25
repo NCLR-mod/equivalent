@@ -8,14 +8,22 @@
 //! block entity that the engine knows ever does.
 //!
 //! So the mod does both itself. The block draws its body alone
-//! (`equivalent:block/alchemical_chest_body`) and the machine part draws the
-//! lid in `block_entity_submit`: one box swung about the hinge on the lid's
-//! back top edge by how far the container is open. The block's own `open` state
-//! (kept in step with who has the menu open, so every client sees it) tells each
-//! client's ticker where the lid belongs; each client eases its lid there at
-//! vanilla's tenth a tick, and the frame is interpolated with the partial tick.
-//! Opening and closing play a vanilla container's sound from the server, once,
-//! to the players who can see it.
+//! (`equivalent:block/alchemical_chest_body`) and the lid is drawn in
+//! `block_entity_submit`: one box swung about the hinge on the lid's back top
+//! edge by how far the container is open. The block's own `open` state (kept in
+//! step with who has the menu open, so every client sees it) tells each client's
+//! ticker where the lid belongs; each client eases its lid there at vanilla's
+//! tenth a tick, and the frame is interpolated with the partial tick. Opening and
+//! closing play a vanilla container's sound from the server, once, to the players
+//! who can see it.
+//!
+//! The block-scoped hooks (`block_entity_client_ticks`, `block_entity_submit`,
+//! `screen`) are looked up by *block*, so a part attached to a block entity
+//! *type* never hears them: the lid part is attached with
+//! `block_entity_part_on_block` (see `machines::Lid`). Who has the container open
+//! comes from the engine's own container hooks (`player_container_open` /
+//! `player_container_close`), which fire whether this mod opened the menu or the
+//! engine's block container did.
 use super::*;
 
 /// The lid's hinge, in blocks from the block's lower north-west corner: the back
@@ -36,6 +44,13 @@ fn views() -> &'static Mutex<BTreeMap<u128, (String, [i32; 3], bool)>> {
 fn openers() -> &'static Mutex<BTreeMap<(String, [i32; 3]), usize>> {
     static OPENERS: OnceLock<Mutex<BTreeMap<(String, [i32; 3]), usize>>> = OnceLock::new();
     OPENERS.get_or_init(Default::default)
+}
+
+/// Chests whose `open` state would not write: the block entity's own `eq_open`
+/// byte carries the lid instead, so the client reads it from the synced tag.
+fn nbt_lids() -> &'static Mutex<BTreeSet<(String, [i32; 3])>> {
+    static NBT_LIDS: OnceLock<Mutex<BTreeSet<(String, [i32; 3])>>> = OnceLock::new();
+    NBT_LIDS.get_or_init(Default::default)
 }
 
 /// (chest -> its lid's openness last tick and now): each client's own copy.
@@ -91,30 +106,78 @@ fn sound(h: &mut dyn ServerHost, dim: &str, pos: [i32; 3], open: bool, chest: bo
     }
 }
 
-/// A player opened `pos`: raise the lid and play its sound on the first opener.
-/// `chest` says the block is the alchemical chest, whose lid this mod draws.
-pub fn opened(h: &mut dyn ServerHost, p: PlayerRef, pos: [i32; 3], chest: bool) {
-    let Some(dim) = p.dimension(h) else {
+/// Write how far the chest at `pos` is open: its `open` state, which every
+/// client's block reads, or the block entity's `eq_open` byte when the block has
+/// no such state to write.
+fn mark(h: &mut dyn ServerHost, dim: &str, pos: [i32; 3], open: bool) {
+    if h.set_block_property(pos, "open", if open { "true" } else { "false" }) {
+        if let Ok(mut m) = nbt_lids().lock() {
+            m.remove(&(dim.to_owned(), pos));
+        }
+        return;
+    }
+    let Some(level) = h.level(dim) else {
         return;
     };
-    let dim = dim.to_string();
-    let place = (dim.clone(), pos);
-    let count = match openers().lock() {
-        Ok(mut m) => {
-            let n = m.entry(place.clone()).or_insert(0);
-            *n += 1;
-            *n
-        }
-        Err(_) => return,
+    let Some(entity) = h.block_entity(level, pos) else {
+        return;
     };
-    if let Ok(mut m) = views().lock() {
-        m.insert(p.uuid(), (dim.clone(), pos, chest));
-    }
-    if count == 1 {
-        if chest {
-            h.set_block_property(pos, "open", "true");
+    let mut patch = Compound::default();
+    patch.insert("eq_open".into(), Tag::Byte(i8::from(open)));
+    if entity.merge_data(h, patch).is_ok()
+        && let Ok(mut m) = nbt_lids().lock()
+    {
+        if open {
+            m.insert((dim.to_owned(), pos));
+        } else {
+            m.remove(&(dim.to_owned(), pos));
         }
-        sound(h, &dim, pos, true, chest);
+    }
+}
+
+/// How far the lid of the container at `pos` belongs: its `open` state as the
+/// block reads it, or the `eq_open` byte that `mark` wrote when there was none.
+pub fn is_open(state: Option<&str>, nbt: &Compound) -> bool {
+    state == Some("true") || matches!(nbt.get(&"eq_open".into()), Some(Tag::Byte(1)))
+}
+
+/// Raise or lower the container at `pos` and play its sound: the chest's lid is
+/// this mod's, the machines' only their sound.
+fn turn(h: &mut dyn ServerHost, dim: &str, pos: [i32; 3], open: bool, chest: bool) {
+    if chest {
+        mark(h, dim, pos, open);
+    }
+    sound(h, dim, pos, open, chest);
+}
+
+/// A player opened `pos`: raise the lid and play its sound on the first opener.
+/// `chest` says the block is the alchemical chest, whose lid this mod draws.
+pub fn opened(h: &mut dyn ServerHost, uuid: u128, dim: &str, pos: [i32; 3], chest: bool) {
+    // Both the click that opened the menu and the engine's own container hook
+    // hear one open: a player holds one container at a time, so the id is enough.
+    let fresh = match views().lock() {
+        Ok(mut m) => {
+            let same = m.contains_key(&uuid);
+            if !same {
+                m.insert(uuid, (dim.to_owned(), pos, chest));
+            }
+            !same
+        }
+        Err(_) => false,
+    };
+    if !fresh {
+        return;
+    }
+    let first = match openers().lock() {
+        Ok(mut m) => {
+            let n = m.entry((dim.to_owned(), pos)).or_insert(0);
+            *n += 1;
+            *n == 1
+        }
+        Err(_) => false,
+    };
+    if first {
+        turn(h, dim, pos, true, chest);
     }
 }
 
@@ -139,10 +202,7 @@ pub fn closed(h: &mut dyn ServerHost, uuid: u128) {
         Err(_) => false,
     };
     if last {
-        if chest {
-            h.set_block_property(pos, "open", "false");
-        }
-        sound(h, &dim, pos, false, chest);
+        turn(h, &dim, pos, false, chest);
     }
 }
 
@@ -157,14 +217,21 @@ pub fn repair(h: &mut dyn ServerHost, level: LevelRef, dim: &str, pos: [i32; 3])
     {
         return;
     }
-    let Some(state) = level.block_state(h, pos) else {
-        return;
-    };
-    let states = h.block_states();
-    if state.property(&states, "open").ok().flatten() != Some("true") {
-        return;
+    let mut open = nbt_lids()
+        .lock()
+        .ok()
+        .is_some_and(|m| m.contains(&(dim.to_owned(), pos)));
+    if !open {
+        let Some(state) = level.block_state(h, pos) else {
+            return;
+        };
+        let states = h.block_states();
+        open = state.property(&states, "open").ok().flatten() == Some("true");
+        if !open {
+            return;
+        }
     }
-    h.set_block_property(pos, "open", "false");
+    mark(h, dim, pos, false);
 }
 
 /// A client tick of the chest at `pos`: ease its lid towards `open`.

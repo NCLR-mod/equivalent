@@ -73,6 +73,7 @@ pub fn register(r:&mut dyn Registrar){
   let mut inputs=inputs;
   if matches!(k,Kind::Furnace(_)){inputs.push(0);}
   r.block_container(&block,ModContainer{slots:a+n+m,faces:sides,inputs,outputs,menu:Some(id.clone()),facing:None});
+  if matches!(k,Kind::Chest){r.block_entity_part_on_block(block,Lid);}
   if matches!(k,Kind::Furnace(_)|Kind::Collector(_)|Kind::Relay(_)){r.menu_part(&id,MachineRules);}
  }
 }
@@ -195,8 +196,9 @@ pub fn click(h:&mut dyn ServerHost,click:&BlockClick<'_>,p:PlayerRef)->bool{
  if p.entity().is_shift_key_down(h)!=Some(true){
   let opened=p.open_menu(h,ent).ok()==Some(true);
   // The engine gives a mod chest no lid and a mod container no sound of its own, so
-  // `chest` keeps the chest's `open` state and plays both sounds; see it.
-  if opened{chest::opened(h,p,click.pos,matches!(k,Kind::Chest));}
+  // `chest` keeps the chest's `open` state and plays both sounds; see it. The
+  // engine's own `player_container_open` hook hears the same open and is deduped.
+  if opened && let Some(dim)=p.dimension(h){chest::opened(h,p.uuid(),&dim.to_string(),click.pos,matches!(k,Kind::Chest));}
   return opened
  }
  if !matches!(k,Kind::Condenser(_)){return false}
@@ -213,21 +215,34 @@ pub fn click(h:&mut dyn ServerHost,click:&BlockClick<'_>,p:PlayerRef)->bool{
  true
 }
 
+/// The alchemical chest's lid, attached to the *block*: the hooks that ask by
+/// block (`block_entity_client_ticks`, `block_entity_submit`) only ever find a
+/// part attached with `block_entity_part_on_block`, never one on the type.
+struct Lid;
+#[mod_api::horizon_part]
+impl BlockPart for Lid {}
+#[mod_api::horizon_part]
+impl BlockEntityPart for Lid{
+ fn block_entity_client_ticks(&self,_:&dyn ClientHost,e:&mut BlockEntityClientTicksEvent<'_>){e.ticks=true;}
+ fn block_entity_submit(&self,h:&dyn ClientHost,e:&mut BlockEntitySubmitEvent<'_>){chest::submit(h,e);}
+}
+
+/// Whether `id` is one of this mod's container machines.
+pub fn is_machine(id:&str)->bool{kind(id).is_some()}
+/// Whether `id` is the alchemical chest, the one machine whose lid this mod draws.
+pub fn is_chest(id:&str)->bool{matches!(kind(id),Some(Kind::Chest))}
+
 struct Machine;
 #[mod_api::horizon_part]
 impl BlockPart for Machine {}
 #[mod_api::horizon_part]
 impl BlockEntityPart for Machine{
  fn block_entity_ticks(&self,_:&dyn Host,e:&mut BlockEntityTicksEvent<'_>){e.ticks|=kind(e.block).is_some();}
- fn block_entity_client_ticks(&self,_:&dyn ClientHost,e:&mut BlockEntityClientTicksEvent<'_>){e.ticks|=matches!(kind(e.block),Some(Kind::Chest));}
  fn block_entity_client_tick(&self,h:&mut dyn ClientHost,e:&mut BlockEntityClientTickEvent<'_>){
   if !matches!(kind(e.entity.id()),Some(Kind::Chest)){return}
   let states=h.block_states();
-  let open=e.state.property(&states,"open").ok().flatten()==Some("true");
+  let open=chest::is_open(e.state.property(&states,"open").ok().flatten(),&e.entity.nbt);
   chest::client_tick(e.pos,open);
- }
- fn block_entity_submit(&self,h:&dyn ClientHost,e:&mut BlockEntitySubmitEvent<'_>){
-  if matches!(kind(e.entity.id()),Some(Kind::Chest)){chest::submit(h,e);}
  }
  fn screen(&self,_:&dyn Host,e:&mut ScreenEvent<'_>)->Option<Screen>{
   let k=kind(e.block)?;let (_,width,height,inventory_x,inventory_y)=k.ui();
