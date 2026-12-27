@@ -34,6 +34,7 @@ const SIZE: usize = 9 * ROWS as usize;
 const PREVIOUS: i32 = 36;
 const NEXT_PAGE: i32 = 37;
 const CLEAR_SEARCH: i32 = 38;
+const UI_HEADER: usize = 39;
 const PAGE: usize = 16;
 const UI_MARK: &str = "等价交换 | ";
 const PICKED: usize = 40;
@@ -170,12 +171,12 @@ struct View {
     window: i32,
     page: usize,
     last: usize,
-    shown_emc:i64,
     selected: Option<(u32,ItemStack)>,
     sockets: Sockets,
     focus: Option<Row>,
     notice: String,
     items: [Option<Row>; PAGE],
+    rev: u32,
 }
 pub struct Equivalent { screens: Mutex<BTreeMap<u128,View>>, ui: Mutex<gui::Ui>, gear: Mutex<gear::State>, armor: armor_parity::State, bags: bags::Bags, config: configure::Config, bench: workbench::Bench }
 impl Default for Equivalent {
@@ -225,6 +226,19 @@ fn decorate(mut icon: ItemStack,name:&str,lore:&str)->ItemStack{
     let _=icon.apply_components(&patch);
     icon
 }
+/// 界面标题无法用 menu_set_items 原地更新，动态标题改由隐藏槽 39 的石头携带。
+fn header_icon(h:&dyn Host,balance:i64,page:usize,pages:usize,hidden:&str,filter:&str,notice:&str,rev:u32)->Option<ItemStack>{
+    let mut icon=stack(h,"minecraft:stone",1)?;
+    let mut d=Compound::default();
+    d.insert("equivalent:balance".into(),Tag::Long(balance));
+    d.insert("equivalent:page".into(),Tag::Int(page as i32));
+    d.insert("equivalent:pages".into(),Tag::Int(pages as i32));
+    d.insert("equivalent:hidden".into(),string(hidden));
+    d.insert("equivalent:filter".into(),string(filter));
+    d.insert("equivalent:notice".into(),string(notice));
+    d.insert("equivalent:rev".into(),Tag::Int(rev as i32));
+    gear::apply(&mut icon,d).then_some(icon)
+}
 fn allowed(h:&dyn ServerHost,p:PlayerRef)->bool {
     matches!(p.game_mode(h),Some(GameMode::Survival|GameMode::Adventure))
 }
@@ -254,7 +268,7 @@ fn tell(h:&mut dyn ServerHost,p:PlayerRef,s:impl Into<String>) {
 }
 
 impl Equivalent {
-    fn render(&self, h:&mut dyn ServerHost, p:PlayerRef, mut v:View, selection_only:bool) {
+    fn render(&self, h:&mut dyn ServerHost, p:PlayerRef, mut v:View, _selection_only:bool) {
         let parsed=match Ledger::load(h,p){ Ok(x)=>x,Err(e)=>{say(h,p,e);return;} };
         let inventory=p.inventory_slots(h).unwrap_or_default();
         validate_sockets(h,&mut v.sockets,&inventory);
@@ -278,16 +292,22 @@ impl Equivalent {
         for (i,x) in v.sockets.iter().enumerate() { icons[RING+i]=x.as_ref().map(|(_,it)|preview(it)); }
         icons[PICKED]=v.selected.as_ref().map(|(_,it)|preview(it));
         icons[FOCUS]=v.focus.and_then(|r|stack(h,r.0,1));
-        if selection_only && available==v.shown_emc && h.menu_set_items(p.uuid(), v.window, icons.clone()).is_ok() {
-            if let Ok(mut screens)=self.screens.lock(){screens.insert(p.uuid(),v);}
-            return;
-        }
         let hidden=table_hidden_slots(h,p,&v.source);
         let hidden_text=hidden.iter().filter(|s|**s<36).map(|s|s.to_string()).collect::<Vec<_>>().join(",");
+        v.rev=v.rev.wrapping_add(1);
+        if let Some(icon)=header_icon(h,available,v.page+1,v.last+1,&hidden_text,&parsed.filter,&v.notice,v.rev) {
+            icons[UI_HEADER]=Some(icon);
+        }
         let title=Text::literal(format!("{UI_MARK}{}|{}|{}|{}|{}|{}",available,v.page+1,v.last+1,hidden_text,parsed.filter,v.notice));
+        // 原地刷新：只替换菜单内容，不重开窗口，避免客户端预测把点击的槽位短暂清空。
+        if v.window>=0 && h.menu(p.uuid(),v.window).is_some()
+            && h.menu_set_items(p.uuid(),v.window,icons.clone()).is_ok() {
+            if let Ok(mut screens)=self.screens.lock(){ screens.insert(p.uuid(),v); }
+            return;
+        }
         match h.open_menu(p.uuid(),ROWS,title,icons,MenuReplace::InPlace) {
             Ok(Some(id)) => {
-                v.window=id;v.shown_emc=available;
+                v.window=id;
                 if let Ok(mut screens)=self.screens.lock(){ screens.insert(p.uuid(),v); }
             }
             _ => say(h,p,"转换桌没有打开"),
@@ -295,7 +315,7 @@ impl Equivalent {
     }
     fn start(&self,h:&mut dyn ServerHost,p:PlayerRef,source:Source) {
         if !table_allowed(h,p) {say(h,p,"旁观模式不能使用转换桌");return}
-        self.render(h,p,View{source,window:-1,page:0,last:0,shown_emc:-1,selected:None,sockets:std::array::from_fn(|_|None),focus:None,notice:String::new(),items:[None;PAGE]},false);
+        self.render(h,p,View{source,window:-1,page:0,last:0,selected:None,sockets:std::array::from_fn(|_|None),focus:None,notice:String::new(),items:[None;PAGE],rev:0},false);
     }
 }
 fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option<&ItemStack>,source:&Source,sockets:&mut Sockets)->Result<String,&'static str> {

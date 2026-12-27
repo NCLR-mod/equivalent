@@ -1,7 +1,7 @@
 use mod_api::*;
 use mod_api::text::TextContent;
 use std::sync::Mutex;
-use crate::{UI_MARK,PICKED,FOCUS,RING,emc,SIZE,PREVIOUS,NEXT_PAGE};
+use crate::{UI_MARK,PICKED,FOCUS,RING,UI_HEADER,emc,SIZE,PREVIOUS,NEXT_PAGE};
 
 const RIGHT: [(f32,f32);16]=[(158.,9.),(176.,13.),(193.,30.),(199.,50.),(193.,70.),(176.,87.),(158.,91.),(140.,87.),(123.,70.),(116.,50.),(123.,30.),(140.,13.),(158.,31.),(177.,50.),(158.,69.),(139.,50.)];
 const LEFT: [(f32,f32);8]=[(43.,23.),(34.,41.),(52.,41.),(16.,50.),(70.,50.),(34.,59.),(52.,59.),(43.,77.)];
@@ -56,17 +56,47 @@ pub struct Ui {
     observed:String,
     delay:Option<u8>,
     submitted:Option<String>,
-    press:Option<(Hit,i32,Option<MenuRef>)>,
+    press:Option<(Hit,i32,Option<MenuRef>,bool)>,
     clicks:Vec<(MenuRef,MenuClick)>,
     samples:Vec<(usize,ItemStack)>,
     sampled:Option<MenuRef>,
     hidden:Vec<usize>,
     age:u8,
+    head:Option<Head>,
+    rev:u32,
+    pending:Option<(u32,u8)>,
+    drag:Option<ItemStack>,
 }
-struct Header<'a>{balance:&'a str,page:&'a str,pages:&'a str,hidden:&'a str,filter:&'a str,notice:&'a str}
-fn header(s:&str)->Option<Header<'_>> {
+#[derive(Clone,Default)]
+struct Head {balance:String,page:String,pages:String,hidden:String,filter:String,notice:String,rev:u32}
+fn header(s:&str)->Option<Head> {
     let mut l=s.strip_prefix(UI_MARK)?.splitn(6,'|');
-    Some(Header{balance:l.next()?,page:l.next()?,pages:l.next()?,hidden:l.next()?,filter:l.next()?,notice:l.next().unwrap_or("")})
+    Some(Head{balance:l.next()?.into(),page:l.next()?.into(),pages:l.next()?.into(),hidden:l.next()?.into(),filter:l.next()?.into(),notice:l.next().unwrap_or("").into(),rev:0})
+}
+/// 服务端原地刷新时标题不变，动态数据从隐藏槽 39 的石头读取。
+fn decode_header(s:&ItemStack)->Option<Head>{
+    let d=crate::gear::data(s);
+    let num=|k:&str| match d.get(&k.into()) {
+        Some(Tag::Long(n))=>Some(*n),
+        Some(Tag::Int(n))=>Some(i64::from(*n)),
+        _=>None,
+    };
+    let text=|k:&str| match d.get(&k.into()) {
+        Some(Tag::String(t))=>Some(t.to_string_lossy()),
+        _=>None,
+    };
+    Some(Head{
+        balance:num("equivalent:balance")?.to_string(),
+        page:num("equivalent:page")?.to_string(),
+        pages:num("equivalent:pages")?.to_string(),
+        hidden:text("equivalent:hidden")?,
+        filter:text("equivalent:filter")?,
+        notice:text("equivalent:notice")?,
+        rev:num("equivalent:rev").unwrap_or(0) as u32,
+    })
+}
+fn title_head(screen:&ScreenView<'_>)->Option<Head>{
+    match &screen.title?.content { TextContent::Literal(s)=>header(s), _=>None }
 }
 fn hidden_menu_slots(s:&str)->Vec<usize> {
     s.split(',').filter_map(|v|v.parse::<u32>().ok()).filter_map(|inv|match inv {
@@ -75,34 +105,36 @@ fn hidden_menu_slots(s:&str)->Vec<usize> {
         _=>None,
     }).collect()
 }
-fn ours<'a>(screen:&'a ScreenView<'_>)->Option<Header<'a>> {
-    if screen.id!="inventory" {return None;}
-    match &screen.title?.content {
-        TextContent::Literal(s)=>header(s),
-        _=>None,
-    }
+pub fn is_table(screen:&ScreenView<'_>)->bool {
+    screen.id=="inventory" && matches!(&screen.title.as_ref().map(|t|&t.content),Some(TextContent::Literal(s)) if s.starts_with(UI_MARK))
 }
-pub fn is_table(screen:&ScreenView<'_>)->bool { ours(screen).is_some() }
 fn menu(host:&dyn ClientHost)->Option<MenuRef>{
     host.local_player()?.container_menu(host)
 }
 pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     let title=h.screen_title();
-    let header=title.as_deref().and_then(header);
-    let Some(head)=header else {
-        if let Ok(mut ui)=m.lock(){if ui.sampled.is_some(){*ui=Ui::default();}}
+    if !title.as_deref().is_some_and(|t|t.starts_with(UI_MARK)) {
+        if let Ok(mut ui)=m.lock(){if ui.sampled.is_some()||ui.head.is_some(){*ui=Ui::default();}}
         return;
-    };
+    }
     let Some(active)=menu(h) else{return};
-    let hidden=hidden_menu_slots(head.hidden);
+    let head=active.slot(h,UI_HEADER).flatten().and_then(|s|decode_header(&s))
+        .or_else(|| title.as_deref().and_then(header));
+    let Some(head)=head else{return};
+    let hidden=hidden_menu_slots(&head.hidden);
     let (clicks,search,refresh)={
         let Ok(mut a)=m.lock() else{return};
+        a.rev=head.rev;
+        a.head=Some(head.clone());
+        if let Some((rev,ticks))=a.pending {
+            if head.rev!=rev || ticks==0 {a.pending=None;} else {a.pending=Some((rev,ticks-1));}
+        }
         let hidden_changed=a.hidden!=hidden;
         a.hidden=hidden.clone();
         if a.sampled.is_none() || head.filter!=a.observed {
-            a.observed=head.filter.to_owned();
-            if a.submitted.as_deref()==Some(head.filter) {a.submitted=None;}
-            if !a.focus && a.delay.is_none() && a.submitted.is_none() {a.query=head.filter.to_owned();}
+            a.observed=head.filter.clone();
+            if a.submitted.as_deref()==Some(head.filter.as_str()) {a.submitted=None;}
+            if !a.focus && a.delay.is_none() && a.submitted.is_none() {a.query=head.filter.clone();}
         }
         let clicks=std::mem::take(&mut a.clicks).into_iter().filter(|(menu,_)|*menu==active).map(|(_,click)|click).collect::<Vec<_>>();
         let search=match a.delay {
@@ -119,7 +151,8 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
             _=>None,
         };
         a.age=a.age.wrapping_add(1);
-        let refresh=a.sampled!=Some(active)||hidden_changed||a.age%8==0;
+        // 点击后等服务器新的 header rev 回来再采样，避免把客户端预测出来的空槽画到界面上。
+        let refresh=a.pending.is_none() && (a.sampled!=Some(active)||hidden_changed||a.age%2==0);
         (clicks,search,refresh)
     };
     if !clicks.is_empty() { let _=active.click(h,&clicks); }
@@ -132,15 +165,31 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     }
 }
 pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifiers:u32,release:bool)->Flow{
-    let Some(head)=ours(s)else{return Flow::Continue};
+    if !is_table(s) {return Flow::Continue;}
     if !matches!(button,0|1){return Flow::Cancel;}
     let active=menu(h);
     let Ok(mut a)=m.lock() else{return Flow::Cancel};
+    let head=a.head.clone().or_else(|| title_head(s));
     let action=hit(Layout::new(s.rect).mouse(s.mouse))
         .filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
+    let pickup=|slot|MenuClick::Pickup{slot:Some(slot),button:if button==0 {MouseButton::Left}else{MouseButton::Right}};
     if !release {
-        a.press=action.map(|v|(v,button,active));
-    } else if let Some((what,before,then))=a.press.take()
+        a.drag=None;
+        let mut sent=false;
+        // 背包物品按下即选中，随后可以一直按住拖到火焰上松手出售。
+        if let Some(Hit::Slot(i))=action && i>=SIZE && modifiers&1==0 {
+            if let Some(active)=active && a.clicks.len()<16 {
+                a.clicks.push((active,pickup(i)));
+                a.pending=Some((a.rev,20));
+                sent=true;
+                a.drag=a.samples.iter().find(|(j,_)|*j==i).map(|(_,s)|s.clone());
+            }
+        }
+        a.press=action.map(|v|(v,button,active,sent));
+        return Flow::Cancel;
+    }
+    a.drag=None;
+    if let Some((what,before,then,sent))=a.press.take()
         && before==button && then==active {
         match (what,action) {
             (Hit::Search,Some(Hit::Search))=>{
@@ -148,18 +197,25 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
                 if button==1{a.query.clear();a.delay=Some(1);}
                 let _=h.play_local_sound(&SoundPlay::ui("minecraft:ui.button.click"),0);
             }
-            (Hit::Slot(i),Some(Hit::Slot(j))) if i==j || (i>=SIZE && j==44)=>{
+            (Hit::Slot(i),Some(Hit::Slot(44))) if i>=SIZE && i!=44=>{
                 a.focus=false;
-                if (j==PREVIOUS as usize && head.page=="1") || (j==NEXT_PAGE as usize && head.page==head.pages) {return Flow::Cancel}
                 if let Some(active)=active && a.clicks.len()<16 {
-                    let pickup=|slot|MenuClick::Pickup{slot:Some(slot),button:if button==0 {MouseButton::Left}else{MouseButton::Right}};
-                    if i!=j {
-                        // Press on the real stack and release on the fire: send a select, then burn.
-                        a.clicks.extend([(active,pickup(i)),(active,pickup(j))]);
-                    } else {
-                        let click=if modifiers&1==1 {MenuClick::QuickMove{slot:i}}else{pickup(i)};
-                        a.clicks.push((active,click));
-                    }
+                    // Press already selected slot i; release over the fire burns that selection.
+                    a.clicks.push((active,pickup(44)));
+                    a.pending=Some((a.rev,20));
+                }
+            }
+            (Hit::Slot(i),Some(Hit::Slot(j))) if i==j=>{
+                a.focus=false;
+                if let Some(h)=head {
+                    if (j==PREVIOUS as usize && h.page=="1") || (j==NEXT_PAGE as usize && h.page==h.pages) {return Flow::Cancel}
+                }
+                if i>=SIZE && sent {
+                    // Already selected on press; releasing on the same slot must not toggle it off.
+                } else if let Some(active)=active && a.clicks.len()<16 {
+                    let click=if modifiers&1==1 {MenuClick::QuickMove{slot:i}}else{pickup(i)};
+                    a.clicks.push((active,click));
+                    a.pending=Some((a.rev,20));
                     if j<SIZE {let _=h.play_local_sound(&SoundPlay::ui("minecraft:ui.button.click"),0);}
                 }
             }
@@ -169,7 +225,7 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
     Flow::Cancel
 }
 pub fn character(m:&Mutex<Ui>,s:&ScreenView<'_>,c:char)->Flow{
-    if ours(s).is_none() {return Flow::Continue;}
+    if !is_table(s) {return Flow::Continue;}
     let Ok(mut a)=m.lock() else{return Flow::Continue};
     if !a.focus {return Flow::Continue;}
     if !c.is_control() && c!='§' && c!='|' && a.query.chars().count()<48 {
@@ -178,7 +234,7 @@ pub fn character(m:&Mutex<Ui>,s:&ScreenView<'_>,c:char)->Flow{
     Flow::Cancel
 }
 pub fn key(m:&Mutex<Ui>,s:&ScreenView<'_>,k:&str)->Flow{
-    if ours(s).is_none() {return Flow::Continue;}
+    if !is_table(s) {return Flow::Continue;}
     let Ok(mut a)=m.lock() else{return Flow::Continue};
     if !a.focus {return Flow::Continue;}
     match k {
@@ -218,8 +274,9 @@ fn icon(d:&mut dyn DrawContext,l:Layout,x:f32,y:f32,s:&ItemStack,quantity:bool){
     }
 }
 pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
-    let Some(head)=ours(e.screen) else{return};
+    if !is_table(e.screen) {return;}
     let Ok(a)=m.lock() else{return};
+    let Some(head)=a.head.clone().or_else(|| title_head(e.screen)) else{return};
     let l=Layout::new(e.screen.rect);
     let mouse=l.mouse(e.screen.mouse);
     let hit_hover=hit(mouse).filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
@@ -234,8 +291,8 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
     }
     d.text("转换桌",l.xy(6.,8.),0xff404040,false);
     d.text("EMC",l.xy(6.,92.),0xff404040,false);
-    d.text(head.balance,l.xy(6.,102.),0xff404040,false);
-    let raw=if a.focus||a.delay.is_some()||a.submitted.is_some(){&a.query}else{head.filter};
+    d.text(&head.balance,l.xy(6.,102.),0xff404040,false);
+    let raw=if a.focus||a.delay.is_some()||a.submitted.is_some(){&a.query}else{&head.filter};
     let mut query=raw.to_owned();
     if a.focus{query.push('|');}
     while d.text_width(&query)>43.*l.k && !query.is_empty(){
@@ -267,12 +324,15 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
         for (i,item) in &a.samples {
             if let Some([x,y,_,_])=slot_rect(*i) {
                 icon(d,l,x,y,item,*i>=SIZE);
-
             }
         }
         if let Some((_,item))=a.samples.iter().find(|(i,_)|*i==PICKED) {
             // Touch has no hover cursor; the picked preview is anchored in the middle.
             icon(d,l,96.,75.,item,true);
+        }
+        if let Some(item)=&a.drag {
+            // While dragging a stack to the fire, draw it under the cursor.
+            icon(d,l,mouse[0]-8.,mouse[1]-8.,item,true);
         }
         let tips:Vec<String>=match hit_hover {
             Some(Hit::Search) if !a.focus=>vec!["搜索物品（右键清空）".into()],
@@ -280,7 +340,7 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
             Some(Hit::Slot(44))=>{
                 if let Some(label)=a.samples.iter().find(|(i,_)|*i==PICKED).and_then(|(_,s)|crate::gear::star_label(h,s)){
                     vec!["克莱因之星：左键存，右键取".into(),"Shift 点击火焰出售空星".into(),label]
-                }else{vec!["点背包物品，再点火焰出售".into()]}
+                }else{vec!["点背包物品再点火焰，或拖到火焰上出售".into()]}
             },
             Some(Hit::Slot(42))=>vec!["锁定价值上限；空手点击清除".into()],
             Some(Hit::Slot(i)) if (RING..RING+8).contains(&i)=>{
