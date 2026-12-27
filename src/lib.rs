@@ -122,7 +122,7 @@ impl Ledger {
 #[derive(Clone)]
 enum Source {
     Block{dimension:String,pos:[i32;3]},
-    Tablet,
+    Tablet{slot:u32},
 }
 impl Source {
     fn valid(&self,h: &dyn ServerHost,p: PlayerRef) -> bool {
@@ -133,7 +133,7 @@ impl Source {
                     .map(|(a,b)| (a-*b as f64-0.5).powi(2)).sum::<f64>()>64.0) {return false}
                 p.level(h).and_then(|l|l.block_state(h,*pos)).is_some_and(|s|s.block().id(h)==TABLE)
             }
-            Self::Tablet => p.inventory_slots(h).is_some_and(|slots| slots.iter().any(|(_,s)|s.item().id(h)==TABLET)),
+            Self::Tablet{slot} => p.inventory_slots(h).is_some_and(|slots| slots.iter().any(|(i,s)| i==slot && s.item().id(h)==TABLET)),
         }
     }
 }
@@ -289,8 +289,8 @@ fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option
         let (_,s)=inv.into_iter().find(|(i,_)|*i==slot).ok_or("空格子不能存入")?;
         if expected.is_some_and(|old|old!=&s) {return Err("所选物品已经变化，请重新选取");}
         let id=s.item().id(h);
-        // 0.6.6：便携转换板界面不能把正在使用的便携转换板本身卖掉。
-        if matches!(source, Source::Tablet) && id == TABLET {
+        // 0.6.7：只拦截用于打开界面的那一格便携转换板，同背包的其他便携转换板仍可出售。
+        if let Source::Tablet{slot:active}=source && id == TABLET && slot == *active {
             return Err("便携转换板正在使用，不能出售");
         }
         let row=emc(&id).ok_or("这件物品没有 EMC 定价")?;
@@ -452,7 +452,13 @@ impl Hooks for Equivalent {
         let density=matches!(e.click.stack.item().id(h).as_str(),"equivalent:gem_of_eternal_density"|"equivalent:void_ring");
         if (e.click.hand==Hand::Main && density != (p.entity().is_shift_key_down(h)==Some(true)) && self.config.open(h,p)) || self.bags.open(h,p,e.click.stack)||accessories::use_item(h,p,e.click){*e.cancellation_result=InteractionResult::Consume;return Flow::Cancel}
         if e.click.stack.item().id(h)!=TABLET {return Flow::Continue}
-        self.start(h,p,Source::Tablet);
+        let Some(slot)= (match e.click.hand {
+            Hand::Main => p.selected_slot(h).and_then(|i|u32::try_from(i).ok()),
+            Hand::Off => Some(40),
+        }) else {return Flow::Continue};
+        if p.inventory_slots(h).and_then(|slots| slots.into_iter().find(|(i,_)|*i==slot))
+            .is_none_or(|(_,s)| s.item().id(h)!=TABLET) {return Flow::Continue}
+        self.start(h,p,Source::Tablet{slot});
         *e.cancellation_result=InteractionResult::Consume;
         Flow::Cancel
     }
