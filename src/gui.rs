@@ -69,6 +69,9 @@ pub struct Ui {
     drag:Option<ItemStack>,
     drag_slot:Option<usize>,
     close:bool,
+    // 正在由 tick 调引擎 close_screen 关屏；这期间引擎内部会重发一次 Escape 按键钩子，
+    // 必须放行（否则本模组的 key() 又取消掉引擎的关闭，导致转换桌关不掉）。
+    closing:bool,
 }
 #[derive(Clone,Default)]
 struct Head {balance:String,page:String,pages:String,hidden:String,filter:String,notice:String,rev:u32}
@@ -124,7 +127,7 @@ fn menu(host:&dyn ClientHost)->Option<MenuRef>{
 }
 pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     let title=h.screen_title();
-    let closing={let Ok(mut a)=m.lock() else{return}; if a.close {a.close=false;true}else{false}};
+    let closing={let Ok(mut a)=m.lock() else{return}; if a.close && !a.closing {a.close=false;a.closing=true;true}else{false}};
     if closing {
         if h.mod_screen()==Some(MOD_SCREEN){h.mod_screen_close(MOD_SCREEN);}
         let _=h.close_screen();
@@ -256,8 +259,10 @@ pub fn character(m:&Mutex<Ui>,s:&ScreenView<'_>,c:char)->Flow{
 pub fn key(m:&Mutex<Ui>,s:&ScreenView<'_>,k:&str)->Flow{
     if !is_table(s) {return Flow::Continue;}
     let Ok(mut a)=m.lock() else{return Flow::Continue};
+    if a.closing {return Flow::Continue;}
     if k=="key.keyboard.escape" {
-        if a.focus {a.focus=false;} else {a.close=true;}
+        a.focus=false;
+        a.close=true;
         return Flow::Cancel;
     }
     if !a.focus {return Flow::Continue;}
