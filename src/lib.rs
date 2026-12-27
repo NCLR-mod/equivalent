@@ -231,6 +231,21 @@ fn allowed(h:&dyn ServerHost,p:PlayerRef)->bool {
 fn table_allowed(h:&dyn ServerHost,p:PlayerRef)->bool {
     allowed(h,p) || p.game_mode(h)==Some(GameMode::Creative)
 }
+/// 打开转换桌界面时，不显示也不允许选到手中正在拿的转换桌或便携转换板。
+fn table_hidden_slots(h:&dyn Host,p:PlayerRef,source:&Source)->BTreeSet<u32> {
+    let mut hidden=BTreeSet::new();
+    if let Source::Tablet{slot}=source {hidden.insert(*slot);}
+    let inventory=p.inventory_slots(h).unwrap_or_default();
+    let mut hands=Vec::with_capacity(2);
+    if let Some(slot)=p.selected_slot(h).and_then(|i|u32::try_from(i).ok()) {hands.push(slot);}
+    hands.push(40);
+    for slot in hands {
+        if inventory.iter().any(|(i,s)| *i==slot && matches!(s.item().id(h).as_str(),TABLE|TABLET)) {
+            hidden.insert(slot);
+        }
+    }
+    hidden
+}
 fn say(h:&mut dyn ServerHost,p:PlayerRef,s:impl Into<String>) {
     let _=p.action_bar(h,Text::literal(s.into()));
 }
@@ -267,7 +282,9 @@ impl Equivalent {
             if let Ok(mut screens)=self.screens.lock(){screens.insert(p.uuid(),v);}
             return;
         }
-        let title=Text::literal(format!("{UI_MARK}{}|{}|{}|{}|{}|{}",available,v.page+1,v.last+1,0,parsed.filter,v.notice));
+        let hidden=table_hidden_slots(h,p,&v.source);
+        let hidden_text=hidden.iter().filter(|s|**s<36).map(|s|s.to_string()).collect::<Vec<_>>().join(",");
+        let title=Text::literal(format!("{UI_MARK}{}|{}|{}|{}|{}|{}",available,v.page+1,v.last+1,hidden_text,parsed.filter,v.notice));
         match h.open_menu(p.uuid(),ROWS,title,icons,MenuReplace::InPlace) {
             Ok(Some(id)) => {
                 v.window=id;v.shown_emc=available;
@@ -289,9 +306,10 @@ fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option
         let (_,s)=inv.into_iter().find(|(i,_)|*i==slot).ok_or("空格子不能存入")?;
         if expected.is_some_and(|old|old!=&s) {return Err("所选物品已经变化，请重新选取");}
         let id=s.item().id(h);
-        // 0.6.7：只拦截用于打开界面的那一格便携转换板，同背包的其他便携转换板仍可出售。
-        if let Source::Tablet{slot:active}=source && id == TABLET && slot == *active {
-            return Err("便携转换板正在使用，不能出售");
+        // 0.6.8：手中正在拿的转换桌或便携转换板在界面中隐藏，也不能被选中或出售。
+        let hidden=table_hidden_slots(h,p,source);
+        if hidden.contains(&slot) && matches!(id.as_str(),TABLE|TABLET) {
+            return Err("当前手中的转换桌或便携转换板不能出售");
         }
         let row=emc(&id).ok_or("这件物品没有 EMC 定价")?;
         if bags::has_contents(h,p,&s)?||has_cargo(&s){return Err("请先清空容器里的东西");}
@@ -497,6 +515,7 @@ impl Hooks for Equivalent {
         if h.menu(e.uuid,e.window).is_none() {return}
         let Some(p)=h.player(e.uuid) else {return};
         if !table_allowed(h,p)||!v.source.valid(h,p) {h.close_menu(e.uuid);return}
+        let hidden=table_hidden_slots(h,p,&v.source);
         let msg=match e.slot {
             i @ 0..=15 => {
                 let Some(row)=v.items[i as usize] else{return};
@@ -536,6 +555,7 @@ impl Hooks for Equivalent {
             NEXT_PAGE if v.page<v.last=>{v.page+=1;self.render(h,p,v,false);return},
             i if player_menu_inventory_slot(i,SIZE).is_some()=>{
                 let slot=player_menu_inventory_slot(i,SIZE).unwrap();
+                if hidden.contains(&slot) {return;}
                 if e.mode==1 {
                     let star=p.inventory_slots(h).and_then(|inv|inv.into_iter().find(|(i,s)|*i==slot&&gear::star_amount(h,s).is_some()));
                     if let Some(star)=star {

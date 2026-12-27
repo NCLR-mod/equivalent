@@ -60,12 +60,20 @@ pub struct Ui {
     clicks:Vec<(MenuRef,MenuClick)>,
     samples:Vec<(usize,ItemStack)>,
     sampled:Option<MenuRef>,
+    hidden:Vec<usize>,
     age:u8,
 }
-struct Header<'a>{balance:&'a str,page:&'a str,pages:&'a str,_reserved:&'a str,filter:&'a str,notice:&'a str}
+struct Header<'a>{balance:&'a str,page:&'a str,pages:&'a str,hidden:&'a str,filter:&'a str,notice:&'a str}
 fn header(s:&str)->Option<Header<'_>> {
     let mut l=s.strip_prefix(UI_MARK)?.splitn(6,'|');
-    Some(Header{balance:l.next()?,page:l.next()?,pages:l.next()?,_reserved:l.next()?,filter:l.next()?,notice:l.next().unwrap_or("")})
+    Some(Header{balance:l.next()?,page:l.next()?,pages:l.next()?,hidden:l.next()?,filter:l.next()?,notice:l.next().unwrap_or("")})
+}
+fn hidden_menu_slots(s:&str)->Vec<usize> {
+    s.split(',').filter_map(|v|v.parse::<u32>().ok()).filter_map(|inv|match inv {
+        0..=8=>Some(SIZE+27+inv as usize),
+        9..=35=>Some(SIZE+(inv-9) as usize),
+        _=>None,
+    }).collect()
 }
 fn ours<'a>(screen:&'a ScreenView<'_>)->Option<Header<'a>> {
     if screen.id!="inventory" {return None;}
@@ -86,8 +94,11 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
         return;
     };
     let Some(active)=menu(h) else{return};
+    let hidden=hidden_menu_slots(head.hidden);
     let (clicks,search,refresh)={
         let Ok(mut a)=m.lock() else{return};
+        let hidden_changed=a.hidden!=hidden;
+        a.hidden=hidden.clone();
         if a.sampled.is_none() || head.filter!=a.observed {
             a.observed=head.filter.to_owned();
             if a.submitted.as_deref()==Some(head.filter) {a.submitted=None;}
@@ -108,13 +119,14 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
             _=>None,
         };
         a.age=a.age.wrapping_add(1);
-        let refresh=a.sampled!=Some(active)||a.age%8==0;
+        let refresh=a.sampled!=Some(active)||hidden_changed||a.age%8==0;
         (clicks,search,refresh)
     };
     if !clicks.is_empty() { let _=active.click(h,&clicks); }
     if let Some(s)=search { let _=h.send_chat(&s); }
     if refresh {
-        let wanted=(0..16).chain(RING..RING+8).chain([PICKED,FOCUS]).chain(SIZE..END);
+        let wanted=(0..16).chain(RING..RING+8).chain([PICKED,FOCUS]).chain(SIZE..END)
+            .filter(|i|!hidden.contains(i));
         let samples=wanted.filter_map(|i|active.slot(h,i).flatten().map(|s|(i,s))).collect();
         if let Ok(mut a)=m.lock(){a.samples=samples;a.sampled=Some(active);}
     }
@@ -122,9 +134,10 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
 pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifiers:u32,release:bool)->Flow{
     let Some(head)=ours(s)else{return Flow::Continue};
     if !matches!(button,0|1){return Flow::Cancel;}
-    let action=hit(Layout::new(s.rect).mouse(s.mouse));
     let active=menu(h);
     let Ok(mut a)=m.lock() else{return Flow::Cancel};
+    let action=hit(Layout::new(s.rect).mouse(s.mouse))
+        .filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
     if !release {
         a.press=action.map(|v|(v,button,active));
     } else if let Some((what,before,then))=a.press.take()
@@ -209,7 +222,7 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
     let Ok(a)=m.lock() else{return};
     let l=Layout::new(e.screen.rect);
     let mouse=l.mouse(e.screen.mouse);
-    let hit_hover=hit(mouse);
+    let hit_hover=hit(mouse).filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
     let d=&mut *e.draw;
     let [ww,hh]=d.size();
     d.fill([0.,0.,ww,hh],0x55000000);
