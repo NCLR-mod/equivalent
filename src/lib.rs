@@ -1,5 +1,5 @@
 use mod_api::*;
-use std::{collections::{BTreeMap,BTreeSet}, sync::{Mutex,OnceLock}};
+use std::{collections::{BTreeMap,BTreeSet}, sync::{Mutex,OnceLock,atomic::{AtomicU64,Ordering}}};
 
 mod table;
 mod own_emc;
@@ -177,10 +177,15 @@ struct View {
     notice: String,
     items: [Option<Row>; PAGE],
     rev: u32,
+    flip_tick: u64,
+    buy_tick: u64,
 }
-pub struct Equivalent { screens: Mutex<BTreeMap<u128,View>>, ui: Mutex<gui::Ui>, gear: Mutex<gear::State>, armor: armor_parity::State, bags: bags::Bags, config: configure::Config, bench: workbench::Bench }
+pub struct Equivalent { screens: Mutex<BTreeMap<u128,View>>, ui: Mutex<gui::Ui>, gear: Mutex<gear::State>, armor: armor_parity::State, bags: bags::Bags, config: configure::Config, bench: workbench::Bench, clock: AtomicU64 }
 impl Default for Equivalent {
-    fn default() -> Self { Self { screens: Mutex::new(BTreeMap::new()), ui: Mutex::default(), gear: Mutex::default(), armor: armor_parity::State::default(), bags: bags::Bags::default(), config: configure::Config::default(), bench: workbench::Bench::default() } }
+    fn default() -> Self { Self { screens: Mutex::new(BTreeMap::new()), ui: Mutex::default(), gear: Mutex::default(), armor: armor_parity::State::default(), bags: bags::Bags::default(), config: configure::Config::default(), bench: workbench::Bench::default(), clock: AtomicU64::new(0) } }
+}
+impl Equivalent {
+    fn now(&self)->u64 { self.clock.load(Ordering::Relaxed) }
 }
 
 // Bags and portable workbench still use six rows.
@@ -315,7 +320,7 @@ impl Equivalent {
     }
     fn start(&self,h:&mut dyn ServerHost,p:PlayerRef,source:Source) {
         if !table_allowed(h,p) {say(h,p,"旁观模式不能使用转换桌");return}
-        self.render(h,p,View{source,window:-1,page:0,last:0,selected:None,sockets:std::array::from_fn(|_|None),focus:None,notice:String::new(),items:[None;PAGE],rev:0},false);
+        self.render(h,p,View{source,window:-1,page:0,last:0,selected:None,sockets:std::array::from_fn(|_|None),focus:None,notice:String::new(),items:[None;PAGE],rev:0,flip_tick:0,buy_tick:0},false);
     }
 }
 fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option<&ItemStack>,source:&Source,sockets:&mut Sockets)->Result<String,&'static str> {
@@ -531,8 +536,12 @@ impl Hooks for Equivalent {
         let hidden=table_hidden_slots(h,p,&v.source);
         let msg=match e.slot {
             i @ 0..=15 => {
+                // 只接受普通点击（mode 0）。翻页后 3 刻内以及同一刻只允许最多兑换 1 件：
+                // 触屏/引擎若把一次点击扩成整页多槽 QuickMove 或批量点击，也不能把整页买下。
+                let now=self.now();
+                if e.mode!=0 || now.saturating_sub(v.flip_tick)<3 || v.buy_tick==now { return; }
                 let Some(row)=v.items[i as usize] else{return};
-                // 无论左键、右键、Shift 还是触屏修饰键异常，都只兑换 1 件，不会一次花光 EMC。
+                v.buy_tick=now;
                 withdraw(h,p,row,&mut v.sockets)
             }
             i @ 20..=27=>{
@@ -560,13 +569,13 @@ impl Hooks for Equivalent {
                     gear::star_transfer(h,p,slot,&s,e.button==1)
                 }else{deposit(h,p,slot,e.mode==1||e.button!=1,Some(&s),&v.source,&mut v.sockets)}
             }
-            PREVIOUS if v.page>0=>{v.notice.clear();v.page-=1;self.render(h,p,v,false);return},
+            PREVIOUS if v.page>0=>{v.notice.clear();v.page-=1;v.flip_tick=self.now();self.render(h,p,v,false);return},
             CLEAR_SEARCH=>{
                 let r=h.transaction(|h,_|{let mut l=Ledger::load(h,p)?;l.filter.clear();l.commit(h,p)});
                 if let Err(e)=r {say(h,p,e);return}
                 v.notice.clear();v.page=0;self.render(h,p,v,false);return;
             }
-            NEXT_PAGE if v.page<v.last=>{v.notice.clear();v.page+=1;self.render(h,p,v,false);return},
+            NEXT_PAGE if v.page<v.last=>{v.notice.clear();v.page+=1;v.flip_tick=self.now();self.render(h,p,v,false);return},
             i if player_menu_inventory_slot(i,SIZE).is_some()=>{
                 let slot=player_menu_inventory_slot(i,SIZE).unwrap();
                 if hidden.contains(&slot) {return;}
@@ -595,7 +604,7 @@ impl Hooks for Equivalent {
     }
     fn client_tick_pre(&self,h:&mut dyn ClientHost,_:&mut ClientTickPreEvent) {gui::tick(&self.ui,h);armor_parity::client_tick(&self.armor,h);}
     fn screen_render_pre(&self,_:&dyn ClientHost,e:&mut ScreenRenderPreEvent<'_>)->Flow{
-        if gui::is_table(e.screen){e.cancelled=true;Flow::Cancel}else{Flow::Continue}
+        if e.screen.id=="inventory" && gui::is_table(e.screen){e.cancelled=true;Flow::Cancel}else{Flow::Continue}
     }
     fn screen_render_post(&self,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){gui::render(&self.ui,h,e);}
     fn screen_mouse_button_pressed_pre(&self,h:&dyn ClientHost,e:&mut ScreenMouseButtonPressedPreEvent<'_>)->Flow {
@@ -613,6 +622,7 @@ impl Hooks for Equivalent {
 
     fn player_destroyed_block(&self,h:&mut dyn ServerHost,e:&mut PlayerDestroyedBlockEvent){gear::on_break(&self.gear,h,e);}
     fn server_tick(&self,h:&mut dyn ServerHost,e:&mut ServerTickEvent<'_>){
+        self.clock.fetch_add(1,Ordering::Relaxed);
         // Overrides live in the world's data folder, so they are read once the world they
         // belong to is up, and again when a different world starts its clock over.
         custom_emc::ensure_loaded(h);

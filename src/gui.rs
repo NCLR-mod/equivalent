@@ -9,6 +9,7 @@ const SEARCH: [f32;4]=[88.,8.,45.,10.];
 const PREV:[f32;4]=[125.,100.,14.,14.];
 const NEXT:[f32;4]=[193.,100.,14.,14.];
 const END:usize=SIZE+36;
+const MOD_SCREEN:&str="equivalent";
 
 #[derive(Clone, Copy)]
 struct Layout { x:f32,y:f32,k:f32 }
@@ -67,6 +68,7 @@ pub struct Ui {
     pending:Option<(u32,u8)>,
     drag:Option<ItemStack>,
     drag_slot:Option<usize>,
+    close:bool,
 }
 #[derive(Clone,Default)]
 struct Head {balance:String,page:String,pages:String,hidden:String,filter:String,notice:String,rev:u32}
@@ -107,13 +109,28 @@ fn hidden_menu_slots(s:&str)->Vec<usize> {
     }).collect()
 }
 pub fn is_table(screen:&ScreenView<'_>)->bool {
-    screen.id=="inventory" && matches!(&screen.title.as_ref().map(|t|&t.content),Some(TextContent::Literal(s)) if s.starts_with(UI_MARK))
+    (screen.id=="inventory"||screen.id=="mod") && matches!(&screen.title.as_ref().map(|t|&t.content),Some(TextContent::Literal(s)) if s.starts_with(UI_MARK))
+}
+/// 转换桌自绘屏幕盖在 5 行容器菜单上时，ScreenView.rect 是整窗；按原版容器屏
+/// 的居中规则恢复 176×204 面板矩形，坐标与 0.6.11 的点击/绘制完全一致。
+fn panel(screen:&ScreenView<'_>)->[f32;4]{
+    if screen.id=="mod" {
+        let [w,h]=[screen.rect[2],screen.rect[3]];
+        [((w-176.)/2.).trunc(),((h-204.)/2.).trunc(),176.,204.]
+    } else { screen.rect }
 }
 fn menu(host:&dyn ClientHost)->Option<MenuRef>{
     host.local_player()?.container_menu(host)
 }
 pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     let title=h.screen_title();
+    let closing={let Ok(mut a)=m.lock() else{return}; if a.close {a.close=false;true}else{false}};
+    if closing {
+        if h.mod_screen()==Some(MOD_SCREEN){h.mod_screen_close(MOD_SCREEN);}
+        let _=h.close_screen();
+        if let Ok(mut ui)=m.lock(){*ui=Ui::default();}
+        return;
+    }
     if !title.as_deref().is_some_and(|t|t.starts_with(UI_MARK)) {
         if let Ok(mut ui)=m.lock(){if ui.sampled.is_some()||ui.head.is_some(){*ui=Ui::default();}}
         return;
@@ -122,6 +139,9 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     let head=active.slot(h,UI_HEADER).flatten().and_then(|s|decode_header(&s))
         .or_else(|| title.as_deref().and_then(header));
     let Some(head)=head else{return};
+    // 用本模组自己的屏幕盖住容器屏：iPad 的像素触控直点路径只接管 Inventory/Creative，
+    // 不会再绕过鼠标钩子直接把触摸当原版槽位点击（拖到火焰、长按/拖拽都走本界面逻辑）。
+    if h.mod_screen()!=Some(MOD_SCREEN){let _=h.mod_screen_open_over_menu(MOD_SCREEN);}
     let hidden=hidden_menu_slots(&head.hidden);
     let (clicks,search,refresh)={
         let Ok(mut a)=m.lock() else{return};
@@ -171,7 +191,7 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,_modifi
     let active=menu(h);
     let Ok(mut a)=m.lock() else{return Flow::Cancel};
     let head=a.head.clone().or_else(|| title_head(s));
-    let action=hit(Layout::new(s.rect).mouse(s.mouse))
+    let action=hit(Layout::new(panel(s)).mouse(s.mouse))
         .filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
     let pickup=|slot|MenuClick::Pickup{slot:Some(slot),button:if button==0 {MouseButton::Left}else{MouseButton::Right}};
     if !release {
@@ -236,9 +256,12 @@ pub fn character(m:&Mutex<Ui>,s:&ScreenView<'_>,c:char)->Flow{
 pub fn key(m:&Mutex<Ui>,s:&ScreenView<'_>,k:&str)->Flow{
     if !is_table(s) {return Flow::Continue;}
     let Ok(mut a)=m.lock() else{return Flow::Continue};
+    if k=="key.keyboard.escape" {
+        if a.focus {a.focus=false;} else {a.close=true;}
+        return Flow::Cancel;
+    }
     if !a.focus {return Flow::Continue;}
     match k {
-        "key.keyboard.escape"=>{a.focus=false;}
         "key.keyboard.backspace"=>{a.query.pop();a.delay=Some(6);}
         "key.keyboard.delete"=>{a.query.clear();a.delay=Some(6);}
         "key.keyboard.enter"|"key.keyboard.keypad.enter"=>{a.focus=false;a.delay=Some(1);}
@@ -277,7 +300,7 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
     if !is_table(e.screen) {return;}
     let Ok(a)=m.lock() else{return};
     let Some(head)=a.head.clone().or_else(|| title_head(e.screen)) else{return};
-    let l=Layout::new(e.screen.rect);
+    let l=Layout::new(panel(e.screen));
     let mouse=l.mouse(e.screen.mouse);
     let hit_hover=hit(mouse).filter(|v|!matches!(v,Hit::Slot(i) if a.hidden.contains(i)));
     let d=&mut *e.draw;
