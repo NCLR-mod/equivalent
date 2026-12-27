@@ -281,7 +281,7 @@ impl Equivalent {
         self.render(h,p,View{source,window:-1,page:0,last:0,shown_emc:-1,selected:None,sockets:std::array::from_fn(|_|None),focus:None,notice:String::new(),items:[None;PAGE]},false);
     }
 }
-fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option<&ItemStack>,sockets:&mut Sockets)->Result<String,&'static str> {
+fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option<&ItemStack>,source:&Source,sockets:&mut Sockets)->Result<String,&'static str> {
     let mut new=sockets.clone();
     let message=h.transaction(|h,_| {
         let inv=p.inventory_slots(h).ok_or("无法读取背包")?;
@@ -289,6 +289,10 @@ fn deposit(h:&mut dyn ServerHost,p:PlayerRef,slot:u32,whole:bool,expected:Option
         let (_,s)=inv.into_iter().find(|(i,_)|*i==slot).ok_or("空格子不能存入")?;
         if expected.is_some_and(|old|old!=&s) {return Err("所选物品已经变化，请重新选取");}
         let id=s.item().id(h);
+        // 0.6.6：便携转换板界面不能把正在使用的便携转换板本身卖掉。
+        if matches!(source, Source::Tablet) && id == TABLET {
+            return Err("便携转换板正在使用，不能出售");
+        }
         let row=emc(&id).ok_or("这件物品没有 EMC 定价")?;
         if bags::has_contents(h,p,&s)?||has_cargo(&s){return Err("请先清空容器里的东西");}
         if id.starts_with("equivalent:") && ["equivalent:stored_emc","equivalent:xp","equivalent:reserve","equivalent:density_emc"]
@@ -515,7 +519,7 @@ impl Hooks for Equivalent {
                     // Hand transfer and sockets are two views of the same slots.
                     for other in &mut v.sockets {if other.as_ref().is_some_and(|(i,_)|*i==slot){*other=None;}}
                     gear::star_transfer(h,p,slot,&s,e.button==1)
-                }else{deposit(h,p,slot,e.mode==1||e.button!=1,Some(&s),&mut v.sockets)}
+                }else{deposit(h,p,slot,e.mode==1||e.button!=1,Some(&s),&v.source,&mut v.sockets)}
             }
             PREVIOUS if v.page>0=>{v.page-=1;self.render(h,p,v,false);return},
             CLEAR_SEARCH=>{
@@ -533,7 +537,7 @@ impl Hooks for Equivalent {
                         let Some(cell)=v.sockets.iter_mut().find(|x|x.is_none())else{say(h,p,"左侧储能格已满");return};
                         *cell=Some(star);v.notice.clear();self.render(h,p,v,false);return
                     }
-                    deposit(h,p,slot,true,None,&mut v.sockets)
+                    deposit(h,p,slot,true,None,&v.source,&mut v.sockets)
                 }
                 else {
                     let got=p.inventory_slots(h).and_then(|s|s.into_iter().find(|(i,_)|*i==slot));
