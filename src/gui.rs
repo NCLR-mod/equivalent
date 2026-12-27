@@ -72,6 +72,9 @@ pub struct Ui {
     // 正在由 tick 调引擎 close_screen 关屏；这期间引擎内部会重发一次 Escape 按键钩子，
     // 必须放行（否则本模组的 key() 又取消掉引擎的关闭，导致转换桌关不掉）。
     closing:bool,
+    // 转换桌模组屏幕当前是否已经盖上去过；用来识别引擎（屏幕 ESC 按钮/直接 Escape）
+    // 把模组屏退回容器屏的动作，此时应当关闭整个转换桌而不是重新盖回模组屏。
+    was_mod:bool,
 }
 #[derive(Clone,Default)]
 struct Head {balance:String,page:String,pages:String,hidden:String,filter:String,notice:String,rev:u32}
@@ -144,7 +147,18 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
     let Some(head)=head else{return};
     // 用本模组自己的屏幕盖住容器屏：iPad 的像素触控直点路径只接管 Inventory/Creative，
     // 不会再绕过鼠标钩子直接把触摸当原版槽位点击（拖到火焰、长按/拖拽都走本界面逻辑）。
-    if h.mod_screen()!=Some(MOD_SCREEN){let _=h.mod_screen_open_over_menu(MOD_SCREEN);}
+    if h.mod_screen()!=Some(MOD_SCREEN){
+        let was={let Ok(a)=m.lock() else{return}; a.was_mod};
+        if was {
+            // 屏幕左上角 ESC 按钮直接调引擎 key_pressed(Escape)，不走 mod 的按键钩子：
+            // 引擎已把模组屏退回底层容器屏。这里把容器菜单也关掉，不能再次盖回模组屏。
+            let _=h.close_screen();
+            if let Ok(mut ui)=m.lock(){*ui=Ui::default();}
+            return;
+        }
+        let _=h.mod_screen_open_over_menu(MOD_SCREEN);
+    }
+    if h.mod_screen()==Some(MOD_SCREEN){if let Ok(mut a)=m.lock(){a.was_mod=true;}}
     let hidden=hidden_menu_slots(&head.hidden);
     let (clicks,search,refresh)={
         let Ok(mut a)=m.lock() else{return};
