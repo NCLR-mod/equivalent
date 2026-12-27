@@ -378,7 +378,7 @@ fn plan_fill(inv:&[Option<ItemStack>;36], item:&ItemStack, max:u32, count:u32)->
     }
     (left==0).then_some(out)
 }
-fn withdraw(h:&mut dyn ServerHost,p:PlayerRef,row:Row,whole:bool,sockets:&mut Sockets)->Result<String,&'static str> {
+fn withdraw(h:&mut dyn ServerHost,p:PlayerRef,row:Row,sockets:&mut Sockets)->Result<String,&'static str> {
     let mut new=sockets.clone();
     let message=h.transaction(|h,_| {
         let mut l=Ledger::load(h,p)?;
@@ -387,27 +387,20 @@ fn withdraw(h:&mut dyn ServerHost,p:PlayerRef,row:Row,whole:bool,sockets:&mut So
         validate_sockets(h,&mut new,&inventory);
         let item=stack(h,row.0,1).ok_or("当前版本没有这个物品")?;
         let max=h.max_stack_size(item.item()).filter(|n| (1..=99).contains(n)).ok_or("无法读取叠加上限")?;
-        let affordable=(available_emc(h,l.total,&new)/row.2).min(i64::from(max)) as u32;
-        if affordable==0 {return Err("EMC 不足，未扣除");}
+        // 每次点击只兑换 1 件。Shift/QuickMove 或触屏修饰键粘住都不能再触发整组购买，避免把 EMC 花光。
+        let cost=row.2;
+        if available_emc(h,l.total,&new)<cost {return Err("EMC 不足，未扣除");}
         let mut inv:[Option<ItemStack>;36]=std::array::from_fn(|_|None);
         for (i,s) in inventory {
             if let Some(slot)=inv.get_mut(i as usize) { *slot=Some(s); }
         }
-        let room: u32=inv.iter().map(|s|match s {
-            None=>max,
-            Some(s) if plain(s)&&s.is_stackable_with(&item)=>max.saturating_sub(s.count()),
-            _=>0,
-        }).sum();
-        let n=if whole {affordable.min(room)}else{1};
-        if n==0 {return Err("背包已满，未扣除 EMC");}
-        let writes=plan_fill(&inv,&item,max,n).ok_or("背包已满，未扣除 EMC")?;
-        let cost=row.2*i64::from(n);
+        let writes=plan_fill(&inv,&item,max,1).ok_or("背包已满，未扣除 EMC")?;
         let from_bank=cost.min(l.total);
         l.total-=from_bank;
         if change_stars(h,p,&mut new,cost-from_bank,false)?!=0 {return Err("EMC 不足，未扣除");}
         for (i,s) in writes {p.set_inventory_slot(h,i,Some(s)).map_err(|_|"背包写入失败，未扣除 EMC")?;}
         l.commit(h,p)?;
-        Ok(format!("已兑换 {} ×{}：-{} EMC",row.1,n,cost))
+        Ok(String::new())
     })?;
     *sockets=new;
     Ok(message)
@@ -539,9 +532,8 @@ impl Hooks for Equivalent {
         let msg=match e.slot {
             i @ 0..=15 => {
                 let Some(row)=v.items[i as usize] else{return};
-                // 只有 Shift 快速移动才整组购买；普通点击与右键都只买 1 件，
-                // 避免 iPad 长按（引擎映射为右键）或右键误触把全部 EMC 花光。
-                withdraw(h,p,row,e.mode==1,&mut v.sockets)
+                // 无论左键、右键、Shift 还是触屏修饰键异常，都只兑换 1 件，不会一次花光 EMC。
+                withdraw(h,p,row,&mut v.sockets)
             }
             i @ 20..=27=>{
                 let j=(i-20) as usize;
@@ -559,7 +551,7 @@ impl Hooks for Equivalent {
                 v.focus=if let Some((_,s))=v.selected.take(){emc(&s.item().id(h))}else{None};
                 v.page=0;self.render(h,p,v,false);return;
             }
-            43=>{ v.selected=None;self.render(h,p,v,true);return; }
+            43=>{ v.selected=None;v.notice.clear();self.render(h,p,v,true);return; }
             44=>{
                 let Some((slot,s))=v.selected.take() else {v.notice="先点背包物品，再点火焰出售".into();self.render(h,p,v,false);return};
                 if gear::star(&s.item().id(h)) && e.mode!=1 {
@@ -568,13 +560,13 @@ impl Hooks for Equivalent {
                     gear::star_transfer(h,p,slot,&s,e.button==1)
                 }else{deposit(h,p,slot,e.mode==1||e.button!=1,Some(&s),&v.source,&mut v.sockets)}
             }
-            PREVIOUS if v.page>0=>{v.page-=1;self.render(h,p,v,false);return},
+            PREVIOUS if v.page>0=>{v.notice.clear();v.page-=1;self.render(h,p,v,false);return},
             CLEAR_SEARCH=>{
                 let r=h.transaction(|h,_|{let mut l=Ledger::load(h,p)?;l.filter.clear();l.commit(h,p)});
                 if let Err(e)=r {say(h,p,e);return}
-                v.page=0;self.render(h,p,v,false);return;
+                v.notice.clear();v.page=0;self.render(h,p,v,false);return;
             }
-            NEXT_PAGE if v.page<v.last=>{v.page+=1;self.render(h,p,v,false);return},
+            NEXT_PAGE if v.page<v.last=>{v.notice.clear();v.page+=1;self.render(h,p,v,false);return},
             i if player_menu_inventory_slot(i,SIZE).is_some()=>{
                 let slot=player_menu_inventory_slot(i,SIZE).unwrap();
                 if hidden.contains(&slot) {return;}
@@ -596,7 +588,8 @@ impl Hooks for Equivalent {
             _=>return
         };
         match msg {
-            Ok(msg)=>{v.notice=msg; self.render(h,p,v,false);},
+            // 买入/卖出成功不再显示底部提示条，只保留 EMC 不足、背包已满等失败原因。
+            Ok(_)=>{v.notice.clear(); self.render(h,p,v,false);},
             Err(e)=>{v.notice=e.into();self.render(h,p,v,false);}
         }
     }

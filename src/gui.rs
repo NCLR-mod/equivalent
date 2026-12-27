@@ -165,7 +165,7 @@ pub fn tick(m:&Mutex<Ui>,h:&mut dyn ClientHost){
         if let Ok(mut a)=m.lock(){a.samples=samples;a.sampled=Some(active);}
     }
 }
-pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifiers:u32,release:bool)->Flow{
+pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,_modifiers:u32,release:bool)->Flow{
     if !is_table(s) {return Flow::Continue;}
     if !matches!(button,0|1){return Flow::Cancel;}
     let active=menu(h);
@@ -179,7 +179,7 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
         a.drag_slot=None;
         // 按下时只记录本地拖拽样本，不提前发送 Pickup：否则客户端预测把物品提到
         // 光标、服务器回包又清掉 carried，物品会立刻弹回原格。松手时再一次性提交。
-        if button==0 && modifiers&1==0
+        if button==0
             && let Some(Hit::Slot(i))=action && i>=SIZE
             && let Some((_,item))=a.samples.iter().find(|(j,_)|*j==i) {
             a.drag=Some(item.clone());
@@ -213,8 +213,8 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
                     if (j==PREVIOUS as usize && h.page=="1") || (j==NEXT_PAGE as usize && h.page==h.pages) {return Flow::Cancel}
                 }
                 if let Some(active)=active && a.clicks.len()<16 {
-                    let click=if modifiers&1==1 {MenuClick::QuickMove{slot:i}}else{pickup(i)};
-                    a.clicks.push((active,click));
+                    // 始终发送普通 Pickup，不发送 QuickMove；避免触屏 Shift 粘住或长按被当成整组购买/出售。
+                    a.clicks.push((active,pickup(i)));
                     a.pending=Some((a.rev,20));
                     if j<SIZE {let _=h.play_local_sound(&SoundPlay::ui("minecraft:ui.button.click"),0);}
                 }
