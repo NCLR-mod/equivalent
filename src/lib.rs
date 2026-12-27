@@ -539,7 +539,9 @@ impl Hooks for Equivalent {
         let msg=match e.slot {
             i @ 0..=15 => {
                 let Some(row)=v.items[i as usize] else{return};
-                withdraw(h,p,row,e.mode==1||e.button==1,&mut v.sockets)
+                // 只有 Shift 快速移动才整组购买；普通点击与右键都只买 1 件，
+                // 避免 iPad 长按（引擎映射为右键）或右键误触把全部 EMC 花光。
+                withdraw(h,p,row,e.mode==1,&mut v.sockets)
             }
             i @ 20..=27=>{
                 let j=(i-20) as usize;
@@ -624,6 +626,13 @@ impl Hooks for Equivalent {
         gear::server_tick(&self.gear,h,e);machines::flush(h);pedestal::flush(h);if bolts::pending(){bolts::sweep(h);}}
 
     fn item_attribute_modifier(&self,e:&mut ItemAttributeModifierEvent<'_>){gear::attribute(e);}
+    /// 任意界面里悬停物品时，在物品描述末尾追加本模组的 EMC 定价。
+    fn item_tooltip(&self,h:&dyn ClientHost,e:&mut ItemTooltipEvent<'_>){
+        let id=e.stack.item().id(h);
+        if let Some((_,_,price))=emc(&id) {
+            e.lines.push((Text::literal(format!("EMC：{price}")),u32::MAX));
+        }
+    }
     #[listener(priority = -100)]
     fn use_item_on_block(&self,side:HostSide<'_>,e:&mut UseItemOnBlockEvent<'_>)->Flow{
         if matches!(e.phase,UsePhase::ItemAfterBlock) && let HostSide::Server(h)=side{

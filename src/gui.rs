@@ -56,7 +56,7 @@ pub struct Ui {
     observed:String,
     delay:Option<u8>,
     submitted:Option<String>,
-    press:Option<(Hit,i32,Option<MenuRef>,bool)>,
+    press:Option<(Hit,i32,Option<MenuRef>)>,
     clicks:Vec<(MenuRef,MenuClick)>,
     samples:Vec<(usize,ItemStack)>,
     sampled:Option<MenuRef>,
@@ -66,6 +66,7 @@ pub struct Ui {
     rev:u32,
     pending:Option<(u32,u8)>,
     drag:Option<ItemStack>,
+    drag_slot:Option<usize>,
 }
 #[derive(Clone,Default)]
 struct Head {balance:String,page:String,pages:String,hidden:String,filter:String,notice:String,rev:u32}
@@ -175,21 +176,21 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
     let pickup=|slot|MenuClick::Pickup{slot:Some(slot),button:if button==0 {MouseButton::Left}else{MouseButton::Right}};
     if !release {
         a.drag=None;
-        let mut sent=false;
-        // 背包物品按下即选中，随后可以一直按住拖到火焰上松手出售。
-        if let Some(Hit::Slot(i))=action && i>=SIZE && modifiers&1==0 {
-            if let Some(active)=active && a.clicks.len()<16 {
-                a.clicks.push((active,pickup(i)));
-                a.pending=Some((a.rev,20));
-                sent=true;
-                a.drag=a.samples.iter().find(|(j,_)|*j==i).map(|(_,s)|s.clone());
-            }
+        a.drag_slot=None;
+        // 按下时只记录本地拖拽样本，不提前发送 Pickup：否则客户端预测把物品提到
+        // 光标、服务器回包又清掉 carried，物品会立刻弹回原格。松手时再一次性提交。
+        if button==0 && modifiers&1==0
+            && let Some(Hit::Slot(i))=action && i>=SIZE
+            && let Some((_,item))=a.samples.iter().find(|(j,_)|*j==i) {
+            a.drag=Some(item.clone());
+            a.drag_slot=Some(i);
         }
-        a.press=action.map(|v|(v,button,active,sent));
+        a.press=action.map(|v|(v,button,active));
         return Flow::Cancel;
     }
     a.drag=None;
-    if let Some((what,before,then,sent))=a.press.take()
+    a.drag_slot=None;
+    if let Some((what,before,then))=a.press.take()
         && before==button && then==active {
         match (what,action) {
             (Hit::Search,Some(Hit::Search))=>{
@@ -199,8 +200,9 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
             }
             (Hit::Slot(i),Some(Hit::Slot(44))) if i>=SIZE && i!=44=>{
                 a.focus=false;
-                if let Some(active)=active && a.clicks.len()<16 {
-                    // Press already selected slot i; release over the fire burns that selection.
+                if let Some(active)=active && a.clicks.len()<=14 {
+                    // 松手在火焰上：先选中按下的背包物品，再点火焰烧掉，同批到达服务端。
+                    a.clicks.push((active,pickup(i)));
                     a.clicks.push((active,pickup(44)));
                     a.pending=Some((a.rev,20));
                 }
@@ -210,9 +212,7 @@ pub fn mouse(m:&Mutex<Ui>,h:&dyn ClientHost,s:&ScreenView<'_>,button:i32,modifie
                 if let Some(h)=head {
                     if (j==PREVIOUS as usize && h.page=="1") || (j==NEXT_PAGE as usize && h.page==h.pages) {return Flow::Cancel}
                 }
-                if i>=SIZE && sent {
-                    // Already selected on press; releasing on the same slot must not toggle it off.
-                } else if let Some(active)=active && a.clicks.len()<16 {
+                if let Some(active)=active && a.clicks.len()<16 {
                     let click=if modifiers&1==1 {MenuClick::QuickMove{slot:i}}else{pickup(i)};
                     a.clicks.push((active,click));
                     a.pending=Some((a.rev,20));
@@ -322,6 +322,8 @@ pub fn render(m:&Mutex<Ui>,h:&dyn ClientHost,e:&mut ScreenRenderPostEvent<'_>){
     }
     if active==a.sampled {
         for (i,item) in &a.samples {
+            // 拖拽中的物品只画在光标下，原格暂时留空，避免看起来变成两份。
+            if a.drag.is_some() && a.drag_slot==Some(*i) {continue;}
             if let Some([x,y,_,_])=slot_rect(*i) {
                 icon(d,l,x,y,item,*i>=SIZE);
             }
