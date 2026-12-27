@@ -1,2 +1,4 @@
 target/
 .horizon/
+*.hmod
+*.wasm
